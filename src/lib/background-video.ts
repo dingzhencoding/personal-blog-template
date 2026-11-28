@@ -47,6 +47,11 @@ export function bootstrapHomeBackground(
   video.poster = poster;
   video.src = src;
   layer.append(video);
+  // The SSR layer ships a poster <img>; drop it once the video presents its
+  // first frame so the two translucent images never stack permanently.
+  const dropPoster = () => { layer.querySelector("img.slh-video-poster")?.remove(); };
+  video.addEventListener("playing", dropPoster, { once: true });
+  if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(dropPoster);
   void video.play().then(() => {
     if (document.hidden || document.documentElement.dataset.docTheme !== "starry") video.pause();
   }).catch((error: unknown) => {

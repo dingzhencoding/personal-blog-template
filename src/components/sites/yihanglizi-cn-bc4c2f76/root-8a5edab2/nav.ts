@@ -330,6 +330,12 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
       video.src = homeBackgroundVideo.src;
       layer.append(video);
     }
+    if (!video.dataset.posterDropped) {
+      video.dataset.posterDropped = "1";
+      const dropPoster = () => { layer.querySelector("img.slh-video-poster")?.remove(); };
+      video.addEventListener("playing", dropPoster, { once: true });
+      if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(dropPoster);
+    }
     // React's development remount can leave the existing video in the layer.
     orbitPlayback ??= manageBackgroundVideo(video, () => themeChoice === "星空极光");
     orbitPlayback?.sync();
