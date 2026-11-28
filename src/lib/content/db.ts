@@ -32,8 +32,8 @@ interface EntryRow extends RowDataPacket {
   body_md: string;
   tags: string | string[];
   status: "draft" | "published";
-  cover_media_id: string | null;
-  image_ids: string | string[];
+  cover_url: string | null;
+  image_urls: string | string[];
   created_at: string;
   updated_at: string;
   published_at: string | null;
@@ -64,15 +64,15 @@ function entryFromRow(row: EntryRow): ContentEntry {
     bodyMd: row.body_md,
     tags: parseArray(row.tags),
     status: row.status,
-    coverMediaId: row.cover_media_id,
-    imageIds: parseArray(row.image_ids),
+    coverImageUrl: row.cover_url,
+    imageUrls: parseArray(row.image_urls),
     createdAt: iso(row.created_at)!,
     updatedAt: iso(row.updated_at)!,
     publishedAt: iso(row.published_at),
   };
 }
 
-const entryColumns = "id,type,slug,title,summary,body_md,tags,status,cover_media_id,image_ids,created_at,updated_at,published_at";
+const entryColumns = "id,type,slug,title,summary,body_md,tags,status,cover_url,image_urls,created_at,updated_at,published_at";
 
 export async function listEntries(type: EntryType, includeDrafts = false): Promise<ContentEntry[]> {
   const [rows] = await getPool().query<EntryRow[]>(
@@ -95,7 +95,7 @@ export async function getPublishedArticle(slug: string): Promise<ContentEntry | 
   return rows[0] ? entryFromRow(rows[0]) : null;
 }
 
-export type EntryInput = Pick<ContentEntry, "type" | "slug" | "title" | "summary" | "bodyMd" | "tags" | "status" | "coverMediaId" | "imageIds" | "publishedAt">;
+export type EntryInput = Pick<ContentEntry, "type" | "slug" | "title" | "summary" | "bodyMd" | "tags" | "status" | "coverImageUrl" | "imageUrls" | "publishedAt">;
 
 function publicationValue(input: EntryInput): Date | null {
   if (input.publishedAt) return new Date(input.publishedAt);
@@ -104,18 +104,18 @@ function publicationValue(input: EntryInput): Date | null {
 
 export async function createEntry(input: EntryInput): Promise<ContentEntry> {
   const [result] = await getPool().execute<ResultSetHeader>(
-    "INSERT INTO entries (type,slug,title,summary,body_md,tags,status,cover_media_id,image_ids,published_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    "INSERT INTO entries (type,slug,title,summary,body_md,tags,status,cover_url,image_urls,published_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
     [input.type, input.slug, input.title, input.summary, input.bodyMd, JSON.stringify(input.tags), input.status,
-      input.coverMediaId, JSON.stringify(input.imageIds), publicationValue(input)],
+      input.coverImageUrl, JSON.stringify(input.imageUrls), publicationValue(input)],
   );
   return (await getEntryById(result.insertId))!;
 }
 
 export async function updateEntry(id: number, input: EntryInput): Promise<ContentEntry | null> {
   const [result] = await getPool().execute<ResultSetHeader>(
-    "UPDATE entries SET type=?,slug=?,title=?,summary=?,body_md=?,tags=?,status=?,cover_media_id=?,image_ids=?,published_at=? WHERE id=?",
+    "UPDATE entries SET type=?,slug=?,title=?,summary=?,body_md=?,tags=?,status=?,cover_url=?,image_urls=?,published_at=? WHERE id=?",
     [input.type, input.slug, input.title, input.summary, input.bodyMd, JSON.stringify(input.tags), input.status,
-      input.coverMediaId, JSON.stringify(input.imageIds), publicationValue(input), id],
+      input.coverImageUrl, JSON.stringify(input.imageUrls), publicationValue(input), id],
   );
   return result.affectedRows ? getEntryById(id) : null;
 }

@@ -1,10 +1,16 @@
 node_modules
 .next
 .next-build
+.next-static
+.next-static-dev
+.next-raw-html
+out
 .git
+.github
 .env
 .env.local
 source.tar
 blog.sql
 *.tsbuildinfo
 docs
+artifacts

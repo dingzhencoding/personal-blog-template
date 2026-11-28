@@ -11,4 +11,4 @@ services:
 networks:
   proxy:
     external: true
-    name: ${CADDY_NETWORK:-gogo-app_app}
+    name: ${CADDY_NETWORK:-pi-native-crm_internal}

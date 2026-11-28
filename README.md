@@ -1,27 +1,72 @@
-# 个人博客 · 前后端版
+# 个人博客 · 动态版
 
-Next.js 15、MySQL 8 和 Markdown 驱动的个人博客。首页有星空极光与赛博编程两套主题；技术学习、日常生活、文章阅读和写作页共享导航与背景。
+保留星空极光与赛博编程主题、代码雨、搜索、Markdown 阅读、Mermaid、生活照片图库和其他浏览交互。博客以 Next.js 服务端渲染运行在腾讯云服务器上，文章、生活记录和上传的图片存 MySQL，写作入口为 `/write/`。
 
-当前分支为 `codex/fullstack`，保留在线写作和图片上传功能，供本地运行或以后参考。网站后续使用[静态版 `codex/static`](https://github.com/Java123456com/personal-blog-template/tree/codex/static)发布；[仓库首页](https://github.com/Java123456com/personal-blog-template/tree/main)提供两套版本的入口。
+## 版本与分支
 
-## Windows MySQL 8.0 本地启动
+- `codex/fullstack`：动态版的开发与部署分支，服务器直接部署此分支。
+- `codex/static`：静态版，保持不变，可继续作为静态发布方案参考。
+- `main`：旧的 GitHub Pages 静态发布分支（已停用），保留在历史中可回退。
 
-1. 确认 Windows 的 `MySQL80` 服务已启动。
-2. 使用已有管理员账号执行 `db/schema.sql`，例如：`mysql.exe -u root -p < db/schema.sql`。
-3. 让一个 MySQL 用户拥有 `blog` 库的 `SELECT、INSERT、UPDATE、DELETE` 权限。
-4. 复制 `.env.local.example` 为 `.env.local`，填写该用户密码、写作密码和至少 32 字符的会话密钥。
-5. 运行 `npm.cmd install` 和 `npm.cmd run dev -- -p 4173`。
+## 本地开发
 
-打开 <http://localhost:4173/>。技术学习记录在 `/moments/tech/`，日常生活记录在 `/moments/life/`。不要把 `.env.local` 提交到 Git；正文和图片都在 MySQL 中，备份时要备份 `blog` 数据库。
+```sh
+npm ci
+cp .env.local.example .env.local   # 指向本地 MySQL，并填写密码
+npm run dev
+```
 
-## Docker 部署参考
+开发地址为 `http://localhost:3000`。本地数据库需要先建库建表（`db/schema.sql`），例如：
 
-`129.211.11.127` 上的旧博客不再作为发布目标。本分支保留 Docker 配置作为历史部署参考，具体布局见 [DEPLOYMENT.md](DEPLOYMENT.md)。如以后另行部署，复制 `.env.example` 为 `.env`，填写配置后运行 `docker compose up --build -d`，并配置 HTTPS 反向代理。本机开发直接连接 Windows MySQL 8.0。
+```sh
+mysql -h127.0.0.1 -uroot -p < db/schema.sql
+```
 
-## 写作与图片
+生产构建：
 
-点击全站导航最右侧的「＋」进入 `/write/` 管理端。写作页可以新建、保存草稿、发布、编辑、删除和自定义发布日期；文章地址是 `/moments/tech/<slug>/`。正文使用 Markdown，支持常见 GFM 语法。技术文章图片上传后会插入 Markdown；生活记录图片显示在卡片图库中。
+```sh
+npm run build
+npm start          # http://127.0.0.1:3000
+```
 
-图片保存在 MySQL 的 `media` 表。目前接受 JPEG、PNG、WebP、GIF，每张最多 5 MB。这样部署只需要 MySQL，不需要 MinIO；如果日后图片量增长，可以把媒体接口迁往 MinIO，文章数据结构仍可继续使用。
+`/write/` 的登录密码来自环境变量 `BLOG_ADMIN_PASSWORD`，会话签名密钥来自 `BLOG_SESSION_SECRET`（至少 32 位），数据库连接使用 `MYSQL_*`。生产部署见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
-`/blog/` 是旧页面，已不再使用。导航栏「博客」下只保留「技术学习记录」「日常生活记录」。其他页面中的模板占位内容仍可按需逐步替换。
+## 内容管理
+
+导航右侧的「＋」按钮打开 `/write/`，输入管理密码后可以新建、编辑、存草稿、发布、删除技术文章和生活记录，并直接上传图片：
+
+- 内容保存在 MySQL（`entries` 表），发布后站点即时生效，无需重新构建。
+- 上传的图片压缩为 WebP（GIF 保留动画）后存入数据库（`media` 表），通过 `/api/media/<id>` 访问；正文里的 Markdown 图片引用会自动插入。
+- 草稿不会出现在网站和搜索中。
+- 文章地址为 `/moments/tech/<slug>/`；最新的 7 篇技术文章会挂在首页「近期星历」的北斗七星上。
+
+`content/articles`、`content/life` 下的 Markdown 仅作导入来源，`_example.md` 是模板（`draft: true`）。需要把 Markdown 批量导入数据库时运行 `npm run import-content`（服务器上用 `docker compose exec app node scripts/import-content.mjs`），按类型和 slug 覆盖更新。
+
+## 简历
+
+简历页 `/resume/` 只读取 `content/resume/resume.pdf`：有 PDF 时提供在线预览和「下载 PDF」；没有 PDF 时显示「简历整理中」。更新简历时把 PDF 放进 `content/resume/` 并重新部署；构建时 `scripts/prepare-resume.mjs` 会把 PDF 发布到 `/files/resume.pdf`。
+
+## 搜索
+
+导航搜索在输入时才加载 `/api/search`，接口从数据库读取已发布文章的标题、标签、摘要和正文，不依赖预生成的静态索引文件。
+
+## 构建说明
+
+- 文章、生活记录、搜索和 sitemap 均为请求时渲染（`force-dynamic`），其余页面（首页、关于、友链、工具箱、简历）在构建时预渲染。
+- 主题样式由 `scripts/build-theme-css.mjs` 从 `src/styles/theme-source.css` 生成：去掉页面用不到的规则，并按页面拆分（`theme.*.generated.css`，不提交）。`npm run dev` 和 `npm run build` 会自动生成。
+- 首页和抓取页面的大段 HTML 通过 `RawHtml` 组件直接内联输出；站内链接都是整页跳转，请不要为这些页面改用 `next/link`。
+- 站点名称、描述和分享图集中在 `src/lib/site.ts`，修改一处即可全站生效。
+
+## 背景视频兼容
+
+首页、技术和生活页先显示背景封面图，再启用视频。百度 App / 百度浏览器，以及开启系统「减少动态效果」的设备使用静态封面，避免内置播放器覆盖网页；主题切换、菜单、搜索和星空交互仍可使用。其他浏览器保留静音内联背景视频。
+
+首页轨道视频直接使用原始素材 1.mp4（1596 × 1162、60 fps、约 35.6 MB，索引已在文件头部），原样复制、未做任何转码或压缩。首屏封面就是视频第一帧，视频就绪前后画面完全一致；中途缓冲不足时积累约 1.5 秒后恢复。慢网首次加载需要等待下载，这是保留原画质的取舍。主题样式直接打包，避免嵌套 CSS 请求。字体与宠物精灵图也在页面完成后加载，即使这些装饰资源无响应，也不会拖住浏览器标签页的加载状态。星域的 WebGL 模块在进入视口后加载，背景音乐和宠物音效在启用或点击时加载，避免抢占首屏带宽。音乐使用约 200 KB、带前置索引的 AAC 短循环文件，支持跨页续播；超过 6 秒仍未播放会停止请求并显示重试，不再无限停留在加载状态。自动播放被浏览器拦截时，等下一次点击或按键再重试。
+
+赛博主题的代码雨由 HTML 内联启动，不等待 React 主脚本；客户端功能加载后接管同一画布继续动画，慢网或脚本延迟时不会先显示一大片空黑背景。
+
+运行 `node scripts/verify-background-video.mjs` 检查背景兼容逻辑。该检查在 Chrome 中模拟百度的浏览器标识；百度实际设备的播放器表现仍需在手机上验证。
+
+## 部署
+
+服务器（`129.211.11.127`）从 `codex/fullstack` 部署：`git pull` 后 `docker compose up -d --build`，共享 Caddy 负责 HTTPS 和反向代理。完整步骤、备份与排障见 [DEPLOYMENT.md](DEPLOYMENT.md)。

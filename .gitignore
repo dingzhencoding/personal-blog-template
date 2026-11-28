@@ -1,8 +1,17 @@
 node_modules/
 .next/
 .next-build/
+.next-static/
+.next-static-dev/
+out/
+public/search-index.json
+artifacts/
 .next-broken-*/
 *.tsbuildinfo
 .env*
 !.env.example
 !.env.local.example
+src/styles/*.generated.css
+.next-raw-html/
+public/files/
+public/vendor/

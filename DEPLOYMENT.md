@@ -1,52 +1,103 @@
-# Full-stack deployment reference
+# 腾讯云服务器部署
 
-This document records the previous deployment on `129.211.11.127`.
-That server is no longer the blog's publishing target. The active edition
-is [`codex/static`](https://github.com/Java123456com/personal-blog-template/tree/codex/static).
-Keep this layout as a reference for local development or a future deployment.
+博客以动态版运行在腾讯云服务器 `129.211.11.127` 上：Next.js 服务端渲染 + MySQL，文章、生活记录和上传的图片都存在数据库里，写作入口是 `/write/`。HTTPS 和反向代理复用服务器上 `pi-native-crm` 项目的 Caddy 容器。
 
-Domain: https://blog.noova.cloud
+- 域名：`https://blog.noova.cloud`
+- 服务器目录：`/home/ubuntu/noova-blog`
+- Compose 项目名：`noova-blog`（容器 `noova-blog-app-1`、`noova-blog-db-1`）
+- 数据卷：`noova-blog_mysql_data`（在 `/home/ubuntu/noova-blog` 下执行 compose 命令）
+- 开发与部署分支：`codex/fullstack`（`codex/static` 保持静态版不变）
 
-Server directory: `/home/ubuntu/personal-blog`
-
-The previous deployment used Compose project `noova-blog`. MySQL 8.0 uses its own
-`noova-blog_mysql_data` volume. Images and Markdown records are stored in
-the `blog` database. Both containers use Asia/Shanghai time.
+## 首次部署
 
 ```sh
-cd /home/ubuntu/personal-blog
+ssh ubuntu@129.211.11.127
+git clone -b codex/fullstack https://github.com/dingzhencoding/personal-blog-template.git /home/ubuntu/noova-blog
+cd /home/ubuntu/noova-blog
+
+cp .env.example .env
+# 填写 .env：数据库密码、管理员密码、会话密钥（至少 32 位随机字符）
+openssl rand -base64 24   # 可用于生成密码/密钥
+
 docker compose -f compose.yaml -f compose.caddy.yaml up -d --build
 docker compose -f compose.yaml -f compose.caddy.yaml ps
 docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=80 app
 ```
 
-The protected `.env` contains production credentials. Keep it out of Git.
-The administration page is `/write`; the navigation `+` opens it.
+`.env` 里的 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`BLOG_ADMIN_PASSWORD`、`BLOG_SESSION_SECRET` 必须全部替换，`.env` 不入 Git。管理密码就是 `/write/` 的登录密码；修改时更新 `.env` 后重启 app 容器即可：
 
-## Shared Caddy in the previous deployment
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml up -d app
+```
 
-The shared `gogo-app-caddy-1` container serves `noova.cloud` and
-`www.noova.cloud`. Its host configuration is:
-`/home/ubuntu/gogo-app/deploy/production/Caddyfile`.
+## 接入共享 Caddy
 
-The blog app joins the external `gogo-app_app` network under alias
-`blog-app`. Caddy proxies `blog.noova.cloud` to `blog-app:3000`.
-The existing Compose file now mounts the host Caddyfile read-only, so
-future container recreations preserve this route. Date-stamped backups
-of the original Caddyfile and Compose file are beside them.
+Caddy 容器 `pi-native-crm-caddy-1` 已占用服务器的 80/443，博客应用加入它的 Docker 网络 `pi-native-crm_internal`（Compose 中别名 `blog-app`）。在宿主机 Caddyfile `/home/ubuntu/pi-native-crm/Caddyfile` 末尾追加站点块（先备份原文件）：
 
-When retiring the blog, remove only the `blog.noova.cloud` proxy and the
-`noova-blog` containers. Keep the shared Caddy, its main-domain routes,
-the external network, and the MySQL volume. Do not run a global Docker cleanup.
+```caddyfile
+blog.noova.cloud {
+	encode gzip
+	reverse_proxy blog-app:3000
+}
+```
 
-## Backups
+然后重载配置：
 
-Back up the blog database separately, including `media` image blobs.
-Do not delete its volume when updating the app. For a private dump:
+```sh
+docker exec pi-native-crm-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Caddyfile 是宿主机文件的 bind mount，CRM 容器重建后配置不会丢失。证书由 Caddy 自动申请和续期，前提是 DNS 的 A 记录已指向 `129.211.11.127`。DNS 在 DNSPod 管理：`blog` 主机记录类型 `A`、记录值 `129.211.11.127`。GitHub 仓库 Settings → Pages 中的 Custom domain 可以清除，静态版已停用。
+
+## 日常发布
+
+在 `codex/fullstack` 修改代码后：
+
+```sh
+npm run typecheck && npm run build   # 本地验证
+git add <相关文件> && git commit && git push origin codex/fullstack
+```
+
+服务器上更新：
+
+```sh
+cd /home/ubuntu/noova-blog
+git pull --ff-only
+docker compose -f compose.yaml -f compose.caddy.yaml up -d --build
+```
+
+内容（文章、生活记录、图片）不需要重新部署，直接在 `/write/` 编辑发布，立即生效。若要把 `content/*.md` 里的既有 Markdown 导入数据库（可重复执行，按类型和 slug 覆盖更新）：
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T app node scripts/import-content.mjs
+```
+
+## 备份
+
+定期备份数据库（含图片二进制）：
 
 ```sh
 umask 077
 docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
   'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u "$MYSQL_USER" --single-transaction --hex-blob --no-tablespaces blog' \
-  > blog-backup.sql
+  > blog-backup-$(date +%F).sql
 ```
+
+更新应用时不要删除 `noova-blog_mysql_data` 卷。恢复：
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
+  'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" blog' < blog-backup.sql
+```
+
+## 排障
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml ps
+docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=100 app
+docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=100 db
+docker exec pi-native-crm-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+curl -I http://127.0.0.1:4173/            # 应用直连（绕过 Caddy）
+```
+
+MySQL 只监听 `127.0.0.1:3307`，应用只监听 `127.0.0.1:4173`，公网入口只有 Caddy 的 80/443。

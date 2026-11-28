@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const SPRITE = "/sites/yihanglizi-cn-bc4c2f76/shared/img/cat-sprite.png";
 const MEOWS = [1, 2, 3].map(
@@ -41,6 +41,13 @@ export default function CatPet() {
   const shadowRef = useRef<HTMLSpanElement>(null);
   const [bubble, setBubble] = useState<string | null>(null);
   const [helpVisible, setHelpVisible] = useState(false);
+  // The shortcut label shrinks to a small "?" once it has been seen, so it
+  // stops covering page controls in the bottom-right corner.
+  const [hintCompact, setHintCompact] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHintCompact(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -85,9 +92,9 @@ export default function CatPet() {
     let helpTimer: number | undefined;
     let holdTimer: number | undefined;
     const meowPool = MEOWS.map(source => {
-      const audio = new Audio(source);
-      audio.preload = "auto";
-      audio.load();
+      const audio = new Audio();
+      audio.preload = "none";
+      audio.src = source;
       return audio;
     });
     let activeAudio: HTMLAudioElement | null = null;
@@ -100,7 +107,6 @@ export default function CatPet() {
       stage.style.height = `${size}px`;
       sprite.style.width = `${size}px`;
       sprite.style.height = `${size}px`;
-      sprite.style.backgroundImage = `url(${SPRITE})`;
       sprite.style.backgroundRepeat = "no-repeat";
       sprite.style.backgroundSize = `${BASE * COLS * scale}px ${BASE * 10 * scale}px`;
     };
@@ -222,6 +228,10 @@ export default function CatPet() {
     };
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType === "mouse" && event.button !== 0 || pointerId !== -1) return;
+      // When the cat stands over a real control, the control wins the click.
+      const covered = document.elementsFromPoint(event.clientX, event.clientY).find(node => !node.closest(".cp-stage"));
+      const control = covered?.closest("a,button,input,select,textarea,summary,[role='button']");
+      if (control instanceof HTMLElement) { control.click(); return; }
       event.preventDefault();
       pointerId = event.pointerId;
       pointerMoved = false;
@@ -355,6 +365,9 @@ export default function CatPet() {
     };
 
     setDimensions();
+    const loadSprite = () => { sprite.style.backgroundImage = `url(${SPRITE})`; };
+    if (document.readyState === "complete") loadSprite();
+    else window.addEventListener("load", loadSprite, { once: true });
     stage.style.left = `${Math.round(x)}px`;
     setFrame(0);
     window.addEventListener("resize", onResize);
@@ -375,6 +388,7 @@ export default function CatPet() {
       activeAudio?.pause();
       meowPool.forEach(audio => { audio.pause(); audio.src = ""; });
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("load", loadSprite);
       window.removeEventListener("keydown", onKeyDown);
       stage.removeEventListener("pointerdown", onPointerDown);
       stage.removeEventListener("pointermove", onPointerMove);
@@ -388,12 +402,15 @@ export default function CatPet() {
     <div className="catpet">
       <button
         type="button"
-        className="cp-shortcut"
+        className={`cp-shortcut${hintCompact && !helpVisible ? " is-compact" : ""}`}
         aria-expanded={helpVisible}
+        aria-label="猫咪操作指南（Shift + H）"
         onClick={() => setHelpVisible(value => !value)}
-        title="打开猫咪操作指南"
+        title="猫咪操作指南（Shift + H）"
       >
-        <kbd>Shift</kbd><span>+</span><kbd>H</kbd><span>猫咪指南</span>
+        {hintCompact && !helpVisible
+          ? <span className="cp-shortcut-q" aria-hidden="true">?</span>
+          : <><kbd>Shift</kbd><span>+</span><kbd>H</kbd><span>猫咪指南</span></>}
       </button>
       <div ref={stageRef} className="cp-stage">
         {bubble && <div className="cp-bubble">{bubble}</div>}

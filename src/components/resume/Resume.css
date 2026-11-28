@@ -1,0 +1,129 @@
+/* Resume page. Colours follow the active site theme through --clone-* vars. */
+.rs{
+  --rs-accent:var(--clone-accent,#69d5ff);
+  --rs-gold:#ffd98a;
+  --rs-violet:#a78bfa;
+  --rs-text:#e8edff;
+  --rs-muted:#9aa8c7;
+  --rs-card:rgba(13,19,43,.66);
+  --rs-border:rgba(111,193,255,.16);
+  position:relative;z-index:1;
+  width:min(1080px,calc(100% - 40px));
+  margin:0 auto;padding:28px 0 80px;
+  color:var(--rs-text);
+  font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+html[data-doc-theme=cyber] .rs{--rs-gold:#ffb000;--rs-violet:#ff7a45;--rs-card:rgba(20,14,6,.72);--rs-border:rgba(255,176,0,.18)}
+
+/* ---- Reveal --------------------------------------------------------------- */
+.rs[data-effects=on] [data-reveal]{opacity:0;transform:translateY(22px);filter:blur(6px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1),filter .7s ease;transition-delay:calc(var(--i,0) * 90ms)}
+.rs[data-effects=on] [data-reveal].is-in{opacity:1;transform:none;filter:none}
+
+/* ---- Hero ----------------------------------------------------------------- */
+.rs-hero{position:relative;isolation:isolate;padding:56px 48px 40px;border:1px solid var(--rs-border);border-radius:28px;background:linear-gradient(160deg,rgba(16,22,48,.82),rgba(8,10,24,.7));overflow:hidden;box-shadow:0 30px 80px -40px rgba(0,0,0,.8),inset 0 1px rgba(255,255,255,.06)}
+.rs-hero::after{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.5) 1px,transparent 1.4px);background-size:44px 44px;opacity:.05;mask-image:linear-gradient(180deg,#000,transparent 80%)}
+.rs-hero--compact{padding:84px 32px 76px;text-align:center}
+.rs-aurora{position:absolute;inset:-30%;z-index:-2;filter:blur(60px);opacity:.75;pointer-events:none}
+.rs-aurora i{position:absolute;width:46%;height:46%;border-radius:50%;mix-blend-mode:screen;animation:rs-drift 18s ease-in-out infinite alternate}
+.rs-aurora i:nth-child(1){left:12%;top:18%;background:radial-gradient(circle,color-mix(in srgb,var(--rs-accent) 55%,transparent),transparent 65%)}
+.rs-aurora i:nth-child(2){right:8%;top:10%;background:radial-gradient(circle,color-mix(in srgb,var(--rs-violet) 50%,transparent),transparent 65%);animation-duration:22s;animation-delay:-6s}
+.rs-aurora i:nth-child(3){left:38%;bottom:6%;background:radial-gradient(circle,color-mix(in srgb,var(--rs-gold) 32%,transparent),transparent 65%);animation-duration:26s;animation-delay:-12s}
+@keyframes rs-drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,6%) scale(1.15)}100%{transform:translate(-6%,-4%) scale(.95)}}
+
+/* Slow orbit rings with a travelling spark behind the hero copy. */
+.rs-hero-orbit{position:absolute;left:50%;top:46%;z-index:-1;width:560px;height:560px;transform:translate(-50%,-50%);pointer-events:none}
+.rs-hero-orbit i{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(255,255,255,.09);animation:rs-spin 44s linear infinite}
+.rs-hero-orbit i:nth-child(2){inset:70px;border-color:color-mix(in srgb,var(--rs-accent) 20%,transparent);animation-duration:30s;animation-direction:reverse}
+.rs-hero-orbit i::after{content:"";position:absolute;top:-3px;left:50%;width:6px;height:6px;border-radius:50%;background:var(--rs-gold);box-shadow:0 0 12px var(--rs-gold)}
+.rs-hero-orbit i:nth-child(2)::after{background:var(--rs-accent);box-shadow:0 0 12px var(--rs-accent)}
+@keyframes rs-spin{to{transform:rotate(360deg)}}
+
+.rs-hero-copy--center{display:flex;flex-direction:column;align-items:center}
+.rs-eyebrow{margin:0 0 14px;font:600 12px/1.4 "JetBrains Mono",Consolas,monospace;letter-spacing:.28em;color:var(--rs-accent)}
+.rs-eyebrow span{color:var(--rs-gold)}
+.rs-name{margin:0;font-size:clamp(40px,7vw,72px);line-height:1.1;font-weight:800;letter-spacing:.06em;color:#f3f6ff}
+/* Gradient shine only where background-clip:text exists; solid bright fallback otherwise. */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .rs-name{background:linear-gradient(100deg,#fff 0%,#dbe6ff 30%,var(--rs-accent) 50%,#dbe6ff 70%,#fff 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:rs-shine 7s ease-in-out infinite}
+}
+@keyframes rs-shine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.rs-summary{max-width:640px;margin:18px 0 0;font-size:15px;line-height:1.85;color:var(--rs-muted)}
+.rs-hero--compact .rs-summary{margin-inline:auto}
+
+.rs-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:28px}
+.rs-hero--compact .rs-actions{justify-content:center}
+.rs-btn{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border:1px solid var(--rs-border);border-radius:12px;background:rgba(255,255,255,.04);color:var(--rs-text);font:600 14px/1 Inter,"PingFang SC",sans-serif;text-decoration:none;cursor:pointer;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s,background .2s}
+.rs-btn:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--rs-accent) 60%,transparent);box-shadow:0 10px 26px -12px color-mix(in srgb,var(--rs-accent) 70%,transparent)}
+.rs-btn:active{transform:translateY(0) scale(.98)}
+.rs-btn--primary{border-color:transparent;background:linear-gradient(120deg,var(--rs-gold),#ffb86b);color:#1b1205;box-shadow:0 12px 32px -14px color-mix(in srgb,var(--rs-gold) 80%,transparent)}
+.rs-btn--primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:rs-sweep 3.6s ease-in-out infinite}
+@keyframes rs-sweep{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.rs-btn:focus-visible,.rs-pdf-open:focus-visible,.rs-scroll-hint:focus-visible{outline:2px solid var(--rs-accent);outline-offset:3px}
+
+.rs-updated{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 16px;border:1px solid var(--rs-border);border-radius:12px;background:rgba(255,255,255,.03);font:500 12px/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.08em;color:var(--rs-muted)}
+.rs-updated i{width:7px;height:7px;border-radius:50%;background:var(--rs-accent);box-shadow:0 0 10px var(--rs-accent);animation:rs-pulse 2.4s ease-in-out infinite}
+
+.rs-scroll-hint{position:absolute;left:0;right:0;bottom:16px;margin-inline:auto;width:max-content;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--rs-muted);font:600 11px/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.22em;text-decoration:none;transition:color .2s}
+.rs-scroll-hint i{font-style:normal;color:var(--rs-accent);animation:rs-bob 1.8s ease-in-out infinite}
+.rs-scroll-hint:hover{color:var(--rs-text)}
+@keyframes rs-bob{50%{transform:translateY(5px)}}
+
+/* ---- Cards with pointer spotlight ---------------------------------------- */
+.rs-card{position:relative;border:1px solid var(--rs-border);border-radius:18px;background:var(--rs-card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px rgba(255,255,255,.05);transition:border-color .3s,transform .3s,box-shadow .3s}
+.rs-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(360px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--rs-accent) 13%,transparent),transparent 60%)}
+.rs-card:hover{border-color:color-mix(in srgb,var(--rs-accent) 38%,transparent);box-shadow:0 18px 44px -24px rgba(0,0,0,.9),inset 0 1px rgba(255,255,255,.07)}
+.rs-card:hover::before{opacity:1}
+
+/* ---- Sections ------------------------------------------------------------- */
+.rs-section{margin-top:56px;scroll-margin-top:calc(var(--vp-nav-height,104px) + 20px)}
+
+/* ---- PDF viewer ----------------------------------------------------------- */
+@property --rs-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+.rs-pdf{border-radius:20px;background:rgba(8,10,24,.6);overflow:hidden;scroll-margin-top:calc(var(--vp-nav-height,104px) + 20px);box-shadow:0 34px 90px -50px color-mix(in srgb,var(--rs-accent) 50%,transparent)}
+/* A comet of light circling the card border. */
+.rs-pdf::after{content:"";position:absolute;inset:-1px;border-radius:21px;padding:1px;background:conic-gradient(from var(--rs-angle),transparent 0 68%,color-mix(in srgb,var(--rs-accent) 85%,transparent) 82%,var(--rs-gold) 91%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:rs-border 7s linear infinite;pointer-events:none}
+@keyframes rs-border{to{--rs-angle:360deg}}
+.rs-pdf-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px;border-bottom:1px solid var(--rs-border);font-size:13px;color:var(--rs-muted)}
+.rs-pdf-title{white-space:nowrap}
+.rs-pdf-title i{font-style:normal;color:var(--rs-accent)}
+.rs-pdf-progress{flex:1;min-width:40px;height:2px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.rs-pdf-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--rs-accent),var(--rs-gold));transform-origin:left;transform:scaleX(0);transition:transform .25s ease}
+.rs-pdf-actions{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.rs-pdf-current{font:600 12px/1 "JetBrains Mono",Consolas,monospace;color:var(--rs-accent);font-variant-numeric:tabular-nums}
+.rs-pdf-actions a{padding:7px 13px;border:1px solid var(--rs-border);border-radius:999px;color:var(--rs-text);text-decoration:none;font-size:12px;transition:border-color .2s,color .2s,box-shadow .2s,transform .2s}
+.rs-pdf-actions a:hover{color:var(--rs-accent);border-color:color-mix(in srgb,var(--rs-accent) 55%,transparent);box-shadow:0 0 16px -6px color-mix(in srgb,var(--rs-accent) 80%,transparent);transform:translateY(-1px)}
+.rs-pdf-open{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;min-height:220px;border:0;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rs-accent) 10%,transparent),transparent 60%);color:var(--rs-text);font:600 15px/1 Inter,"PingFang SC",sans-serif;cursor:pointer}
+.rs-pdf-open-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:1px solid color-mix(in srgb,var(--rs-accent) 50%,transparent);color:var(--rs-accent);font-size:22px;box-shadow:0 0 30px -6px var(--rs-accent);animation:rs-pulse 2.4s ease-in-out infinite}
+@keyframes rs-pulse{50%{box-shadow:0 0 44px 0 var(--rs-accent)}}
+.rs-pdf-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:220px;color:var(--rs-muted)}
+.rs-pdf-loading span{width:18px;height:18px;border-radius:50%;border:2px solid var(--rs-border);border-top-color:var(--rs-accent);animation:rs-spin .9s linear infinite}
+.rs-pdf-error{display:flex;flex-direction:column;gap:6px;padding:28px;color:var(--rs-muted)}
+.rs-pdf-error strong{color:#ffb4a8}
+.rs-pdf-error a{color:var(--rs-accent)}
+.rs-pdf-pages{display:flex;flex-direction:column;gap:18px;padding:18px;width:100%;box-sizing:border-box}
+.rs-pdf-page{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 20px 50px -20px rgba(0,0,0,.85);opacity:0;transform:translateY(18px) scale(.985);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1),box-shadow .3s;transition-delay:calc(var(--i,0) * 120ms),calc(var(--i,0) * 120ms),0s}
+.rs-pdf-page.is-rendered{opacity:1;transform:none}
+.rs-pdf-page.is-rendered:hover{box-shadow:0 26px 60px -22px rgba(0,0,0,.9),0 0 0 1px color-mix(in srgb,var(--rs-accent) 40%,transparent)}
+.rs-pdf-page canvas{display:block;width:100%;height:100%}
+.rs-pdf-link{position:absolute;border-radius:3px}
+.rs-pdf-link:hover{background:color-mix(in srgb,var(--rs-accent) 18%,transparent);outline:1px solid color-mix(in srgb,var(--rs-accent) 60%,transparent)}
+
+.rs-foot{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:56px;text-align:center;font:500 12px/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.14em;color:rgba(154,168,199,.6)}
+.rs-foot i{width:6px;height:6px;border-radius:50%;background:var(--rs-accent);box-shadow:0 0 8px var(--rs-accent);animation:rs-pulse 2.4s ease-in-out infinite}
+
+/* ---- Responsive ----------------------------------------------------------- */
+@media (max-width:760px){
+  .rs{width:calc(100% - 24px);padding-top:16px}
+  .rs-hero{padding:34px 22px 28px;border-radius:22px}
+  .rs-hero--compact{padding:56px 20px 64px}
+  .rs-hero-orbit{width:340px;height:340px}
+  .rs-hero-orbit i:nth-child(2){inset:44px}
+  .rs-section{margin-top:40px}
+  .rs-pdf-bar{flex-wrap:wrap;gap:8px 12px}
+  .rs-pdf-progress{order:3;flex-basis:100%}
+  .rs-pdf-pages{padding:10px;gap:12px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .rs *,.rs *::before,.rs *::after{animation:none!important;transition:none!important}
+}

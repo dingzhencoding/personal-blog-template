@@ -1,11 +1,10 @@
-@import url('/sites/yihanglizi-cn-bc4c2f76/root-8a5edab2/assets/original.css');
 .content-site-shell__nav{display:contents}
 .content-site-shell>.VPContent{position:relative;z-index:1;min-height:calc(100vh - var(--vp-nav-height,104px));padding-top:var(--vp-nav-height,104px)}
 .content-db-notice{position:relative;z-index:2;width:min(calc(100% - 32px),900px);margin:18px auto;padding:12px 16px;border:1px solid #edb35c;border-radius:9px;background:rgba(38,25,13,.9);color:#ffd99c;text-align:center}
 .nav-admin-link{display:grid;place-items:center;flex:0 0 auto;width:48px;height:48px;margin-left:8px;border:1px solid var(--clone-border,#324c73);border-radius:12px;color:var(--clone-text,#e8edff)!important;font:500 30px/1 Inter,sans-serif;text-decoration:none!important;background:color-mix(in srgb,var(--vp-c-bg-elv,#11172e) 88%,transparent);box-shadow:inset 0 1px rgba(255,255,255,.05);transition:border-color .2s ease,color .2s ease,background .2s ease,transform .2s ease}
 .nav-admin-link:hover{color:var(--clone-accent,#69d5ff)!important;border-color:var(--clone-accent,#69d5ff);background:color-mix(in srgb,var(--clone-accent,#69d5ff) 12%,var(--vp-c-bg-elv,#11172e));transform:translateY(-1px)}
-@font-face{font-family:Inter;src:url('/sites/yihanglizi-cn-bc4c2f76/root-8a5edab2/assets/inter.woff2') format('woff2');font-display:swap}
 .clone-flyout-open .menu{opacity:1!important;visibility:visible!important;transform:none!important}
+.VPNavBarMenuGroup:not(.clone-flyout-open)>.menu{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important}
 .clone-search-mask{position:fixed;inset:0;z-index:300;display:flex;justify-content:center;align-items:flex-start;padding:8vh 16px 20px;background:rgba(3,5,15,.78);backdrop-filter:blur(7px);animation:clone-search-mask-in .18s ease-out}
 .clone-search-box{display:flex;flex-direction:column;width:min(900px,100%);max-height:min(78vh,760px);overflow:hidden;border:1px solid var(--clone-border,#444);border-radius:10px;background:color-mix(in srgb,var(--vp-c-bg-elv,#171717) 96%,black);color:var(--clone-text,#dedede);box-shadow:0 26px 90px #000b,0 0 34px var(--clone-glow,transparent);font-family:Inter,"Microsoft YaHei",system-ui,sans-serif;animation:clone-search-box-in .2s cubic-bezier(.2,.8,.2,1)}
 .clone-search-input{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 16px;border-bottom:1px solid var(--clone-border,#444);color:var(--clone-muted,#8f8f8f)}
@@ -29,7 +28,11 @@
 .clone-mobile-menu{position:fixed;top:64px;left:0;right:0;bottom:0;z-index:100;background:#0a0805;overflow:auto;padding:20px 26px;display:flex;flex-direction:column}.clone-mobile-menu a{color:#e6dccb;text-decoration:none;padding:15px;border-bottom:1px solid #40301c;font-size:16px}.clone-mobile-menu a:hover{color:#ffb000}
 html[data-doc-theme=starry] .clone-mobile-menu{background:#101427}
 html[data-doc-theme=starry] body{background:#05060e}
-html[data-doc-theme=starry] .wasteland,html:not([data-doc-theme=starry]) .slh{display:none!important}
+/* Let the shared starfield/code rain show through document page shells. */
+html[data-doc-theme] :is(.friends-page,.about-page){background:transparent!important}
+/* The "hide the inactive homepage theme" rule is inlined in the layout head on
+   purpose: it must ship with the HTML so a stale or missing stylesheet can
+   never leave both themes stacked. */
 html[data-doc-theme=starry] .VPNav{background:rgba(14,18,36,.91)!important}
 html[data-doc-theme=starry] .slh{background:linear-gradient(180deg,rgba(15,20,43,.58),rgba(14,22,42,.16) 40%,transparent)}
 .article-draft{min-height:52vh;padding-top:32px}.article-draft-note{margin:32px 0;padding:20px 24px;border-left:3px solid var(--vp-c-brand-1,#d89b56);background:var(--vp-c-bg-soft,#242424);border-radius:0 8px 8px 0}
@@ -37,11 +40,44 @@ html[data-doc-theme=starry] .slh{background:linear-gradient(180deg,rgba(15,20,43
 .hv .capture-frame{transform:scale(1.12) translateY(-3.5%)}
 .moments-header .capture-frame{transform:scale(1.5) translateY(-10%);filter:blur(9px) brightness(.8)}
 .moments-header video.moments-header-video{object-position:center center;filter:none}
-/* The source reveals these blocks with Vue scroll observers. Static pages need their final state. */
+/* The source reveals these blocks with Vue scroll observers. When the entrance
+   effect is off (no JS / reduced motion) static pages need their final state. */
 .friends-page .boot-overlay{display:none!important}
-.friends-page .section-head,.friends-page .owner-card,.friends-page .friend-card,.friends-page .apply-card,
+html:not([data-page-enter=on]) :is(.friends-page .section-head,.friends-page .owner-card,.friends-page .friend-card,.friends-page .apply-card,
 .resume-page .tl-item,
-.about-page .stats,.about-page .section-head,.about-page .identity-text,.about-page .identity-card,.about-page .marquee,.about-page .skill-card,.about-page .project-card,.about-page .timeline-item,.about-page .contact-card,.about-page .contact-cta,.about-page .footer-quote,.about-page .footer-meta{opacity:1!important;transform:none!important}
+.about-page .stats,.about-page .section-head,.about-page .identity-text,.about-page .identity-card,.about-page .marquee,.about-page .skill-card,.about-page .project-card,.about-page .timeline-item,.about-page .contact-card,.about-page .contact-cta,.about-page .footer-quote,.about-page .footer-meta){opacity:1!important;transform:none!important}
+
+/* ---- Shared page entrance: gradient wash first, then copy floats in ---------
+   Same language as the resume hero. The layout sets data-page-enter before
+   first paint; enhancePageEnter staggers --enter-i and reveals on intersection.
+   translate/filter are used instead of transform so card hover lifts survive. */
+html[data-page-enter=on] [data-reveal]:not(.rs *){opacity:0;translate:0 22px;filter:blur(6px)}
+html[data-page-enter=on] [data-reveal].is-in:not(.rs *){opacity:1;translate:0 0;filter:none;animation:page-enter-in .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(120ms + var(--enter-i,0) * 90ms)}
+@keyframes page-enter-in{from{opacity:0;translate:0 22px;filter:blur(6px)}to{opacity:1;translate:0 0;filter:none}}
+@media (prefers-reduced-motion:reduce){html[data-page-enter=on] [data-reveal]:not(.rs *){opacity:1;translate:none;filter:none;animation:none}}
+
+/* Drifting aurora blobs behind hero copy, tinted by the active theme. */
+.page-aurora{--aurora-max:.7;--aurora-third:var(--clone-aurora-third,#ffd28a);position:absolute;inset:-30%;z-index:0;filter:blur(60px);opacity:0;pointer-events:none;animation:page-aurora-in 1.4s ease-out .1s forwards}
+.page-aurora--soft{--aurora-max:.45}
+html:not([data-page-enter=on]) .page-aurora{opacity:var(--aurora-max);animation:none}
+.page-aurora i{position:absolute;width:46%;height:46%;border-radius:50%;mix-blend-mode:screen;animation:page-aurora-drift 18s ease-in-out infinite alternate}
+.page-aurora i:nth-child(1){left:12%;top:18%;background:radial-gradient(circle,color-mix(in srgb,var(--clone-accent,#69d5ff) 55%,transparent),transparent 65%)}
+.page-aurora i:nth-child(2){right:8%;top:10%;background:radial-gradient(circle,color-mix(in srgb,var(--clone-accent-strong,#b78cff) 50%,transparent),transparent 65%);animation-duration:22s;animation-delay:-6s}
+.page-aurora i:nth-child(3){left:38%;bottom:6%;background:radial-gradient(circle,color-mix(in srgb,var(--aurora-third) 32%,transparent),transparent 65%);animation-duration:26s;animation-delay:-12s}
+@keyframes page-aurora-in{to{opacity:var(--aurora-max)}}
+@keyframes page-aurora-drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,6%) scale(1.15)}100%{transform:translate(-6%,-4%) scale(.95)}}
+@media (prefers-reduced-motion:reduce){.page-aurora{opacity:var(--aurora-max);animation:none}.page-aurora i{animation:none}}
+/* Home and the blog opt out: their backdrops already move, and the extra
+   blur/blend layers made those pages feel heavy. Content renders statically. */
+html[data-page-enter=on] [data-enter-off] [data-reveal]:not(.rs *){opacity:1!important;translate:none!important;filter:none!important;animation:none!important}
+/* Hero stacking for the pages whose captured hero had no gradient layer. */
+.tools-root .hero{position:relative;isolation:isolate;overflow:hidden}
+.tools-root .hero>:not(.page-aurora){position:relative;z-index:1}
+.wasteland .hero{position:relative;isolation:isolate;overflow:hidden}
+.wasteland .hero>.hero-left,.wasteland .hero>.hero-right{position:relative;z-index:1}
+.life-timeline__hero .page-aurora{z-index:1}
+.not-found{overflow:hidden}
+.not-found>div:not(.page-aurora){position:relative;z-index:1}
 /* The source logo uses a runtime letter-morph animation. Keep the captured site title stable. */
 .VPNavBarTitle .VPImage.logo{display:none!important}
 
@@ -49,19 +85,23 @@ html[data-doc-theme=starry] .slh{background:linear-gradient(180deg,rgba(15,20,43
    these tokens make every shared surface follow the selected background theme. */
 html[data-doc-theme=cyber]{
   --clone-accent:#ffae1a;--clone-accent-strong:#ff6b26;--clone-text:#f8ecd5;--clone-muted:#b9a989;
-  --clone-surface:rgba(17,15,10,.88);--clone-border:rgba(255,174,26,.22);--clone-glow:rgba(255,125,28,.18);
+  --clone-surface:rgba(17,15,10,.88);--clone-border:rgba(255,174,26,.22);--clone-glow:rgba(255,125,28,.18);--clone-aurora-third:#ff5c38;
   --vp-c-brand-1:#ffb000;--vp-c-brand-2:#ffd24a;--vp-c-brand-3:#ff8e1f;
   --vp-c-bg:#090806;--vp-c-bg-alt:#0d0a06;--vp-c-bg-elv:#151009;--vp-c-bg-soft:#1b140b;
   --vp-c-text-1:#f1e4cd;--vp-c-text-2:#b8aa93;--vp-c-text-3:#897b65;--vp-c-divider:rgba(255,176,0,.16)
 }
 html[data-doc-theme=starry]{
   --clone-accent:#69d5ff;--clone-accent-strong:#b78cff;--clone-text:#e8edff;--clone-muted:#aeb9dc;
-  --clone-surface:rgba(13,19,43,.78);--clone-border:rgba(111,193,255,.24);--clone-glow:rgba(108,163,255,.2);
+  --clone-surface:rgba(13,19,43,.78);--clone-border:rgba(111,193,255,.24);--clone-glow:rgba(108,163,255,.2);--clone-aurora-third:#ffd28a;
   --vp-c-brand-1:#6ad7ff;--vp-c-brand-2:#a18cff;--vp-c-brand-3:#4ec5ee;
   --vp-c-bg:#090d20;--vp-c-bg-alt:#0c1128;--vp-c-bg-elv:#111a38;--vp-c-bg-soft:#172243;
   --vp-c-text-1:#e6ecff;--vp-c-text-2:#b4c0df;--vp-c-text-3:#8290b5;--vp-c-divider:rgba(126,184,255,.16)
 }
 html[data-doc-theme=cyber] body{background:#080705;background-image:linear-gradient(rgba(255,174,26,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,174,26,.028) 1px,transparent 1px);background-size:26px 26px;background-attachment:fixed}
+/* The cyber home shares the fixed code-rain backdrop with the inner pages,
+   so its own surface turns translucent and the rain reads through it. */
+html[data-doc-theme=cyber] .wasteland{background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(210,105,30,.1),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(139,58,14,.14),transparent 70%),rgba(10,8,5,.35)}
+html[data-doc-theme=starry] .home-doc-bg{display:none}
 html[data-doc-theme=starry] body{background:#05060e}
 html[data-doc-theme=cyber] .doc-bg{background:radial-gradient(circle at 75% 10%,rgba(255,102,20,.13),transparent 27%),radial-gradient(circle at 12% 22%,rgba(255,196,52,.1),transparent 28%),#080705!important}
 html[data-doc-theme=starry] .doc-bg{background:#05060e!important}
@@ -103,9 +143,9 @@ html[data-doc-theme] .clone-search-foot{border-color:var(--clone-border);color:v
 /* 星空极光首页：用户提供的星际轨道视频作为整页的沉浸式底图。 */
 html[data-doc-theme=starry] .slh{position:relative;isolation:isolate;background:transparent!important}
 html[data-doc-theme=starry] .slh-video-layer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#070b1d}
-html[data-doc-theme=starry] .slh-video{width:100%;height:100%;display:block;object-fit:cover;object-position:center;opacity:.68;filter:saturate(1.02) contrast(1.03) brightness(.84);transform:translateZ(0);backface-visibility:hidden}
+html[data-doc-theme=starry] .slh-video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;opacity:.68;filter:saturate(1.02) contrast(1.03) brightness(.84);transform:translateZ(0);backface-visibility:hidden}
 html[data-doc-theme=starry] .slh-video-layer:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,6,22,.34),rgba(5,9,29,.18) 42%,rgba(4,8,25,.44)),radial-gradient(ellipse at 50% 30%,transparent 0%,rgba(5,8,28,.18) 84%)}
-@media (prefers-reduced-motion:reduce){html[data-doc-theme=starry] .slh-video{display:none}}
+@media (prefers-reduced-motion:reduce){html[data-doc-theme=starry] video.slh-video{display:none}}
 .quest-grid[data-v-fcc15a3a]>.quest-card:last-of-type:nth-of-type(odd){grid-column:1/-1}
 
 /* One wide content measure for both home themes and document routes. */
@@ -153,7 +193,6 @@ html[data-doc-theme=starry] .slh-video-layer:after{content:"";position:absolute;
 .tools-root .card-desc{min-height:78px;margin-bottom:22px!important;font-size:15.5px!important;line-height:1.72!important}
 .tools-root .tag{padding:5px 12px!important;font-size:13px!important}
 .tools-root .more{font-size:14px!important}
-.tools-root>section{animation:tools-surface-in .3s cubic-bezier(.2,.8,.2,1) both}
 .tools-root .detail{padding-bottom:36px}
 .tools-root .back{margin-top:24px!important;padding:9px 17px!important;font-size:14px!important}
 .tools-root .d-hero{padding:38px!important;border-radius:24px!important}
@@ -164,7 +203,6 @@ html[data-doc-theme=starry] .slh-video-layer:after{content:"";position:absolute;
 .tools-root .stat{padding:16px 18px!important}.tools-root .stat b{font-size:19px!important}.tools-root .stat span{font-size:14px!important}
 .tools-root .d-section{margin-top:40px!important}.tools-root .d-section h2{font-size:23px!important}
 .tools-root .dl-card,.tools-root .rt,.tools-root .feat{padding:24px!important}
-@keyframes tools-surface-in{from{opacity:.25;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @media(max-width:1080px){.tools-root .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:700px){
   .VPDoc:has(.vp-doc._tools_){padding-inline:12px!important}
@@ -180,7 +218,7 @@ html[data-doc-theme=starry] .slh-video-layer:after{content:"";position:absolute;
   .tools-root .d-hero{padding:22px!important}
   .tools-root .d-hero h1{font-size:30px!important}
 }
-@media(prefers-reduced-motion:reduce){.tools-root>section{animation:none}.tools-root .card{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.tools-root .card{transition:none!important}}
 @media (max-width:959px){.nav-admin-link{display:none}}
 .slh .galaxy canvas{width:100%!important;height:100%!important}
 
@@ -226,6 +264,16 @@ html[data-doc-theme=starry] .slh-video-layer:after{content:"";position:absolute;
 @media(prefers-reduced-motion:reduce){.cosmic-marker,.cosmic-reticle,.cosmic-status-dot{animation:none!important;transition:none!important}}
 
 /* Empty content states keep the captured layouts ready for future data. */
+.template-brand-name .ba--sm{padding:2px 4px;border-radius:9px}
+.template-brand-name .ba--sm .ba-row{gap:2px}
+.template-brand-name .ba--sm .ba-slot{width:24px;height:29px}
+.template-brand-name .ba--sm .ba-char--normal{font-size:19px}
+.template-brand-name .ba--sm .ba-char--morph{font-size:20px}
+@media (min-width:960px){
+  .template-brand-name .ba--sm .ba-slot{width:28px;height:34px}
+  .template-brand-name .ba--sm .ba-char--normal{font-size:22px}
+  .template-brand-name .ba--sm .ba-char--morph{font-size:23px}
+}
 .template-brand-icon{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--clone-border,#9a773d);border-radius:10px;color:var(--clone-accent,#ffbd56);font-size:24px;line-height:1;background:var(--clone-surface,#15120d)}
 .template-brand-name{font-size:1.2rem;font-weight:800;letter-spacing:.08em;color:var(--clone-text,#f8ecd5)}
 .VPNavBarTitle .title>.template-brand-icon{display:inline-grid!important}
@@ -235,6 +283,8 @@ html[data-doc-theme=starry] .slh-video-layer:after{content:"";position:absolute;
 .template-empty h3{font-size:1.35rem;line-height:1.4;margin:0 0 8px;font-weight:700}
 .template-empty p{font-size:.95rem;line-height:1.7;margin:0;color:var(--clone-muted,#b9a989)}
 .template-avatar{width:100%;height:100%;display:grid;place-items:center;font-size:clamp(3rem,7vw,6rem);color:var(--clone-accent,#ffbd56);background:radial-gradient(circle at 50% 40%,var(--clone-glow,rgba(255,125,28,.3)),transparent 65%)}
+.template-brand-icon>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:9px}
+img.template-avatar{display:block;object-fit:cover}
 .friends-page .template-owner-symbol{display:grid!important;place-items:center;color:#6ee7ff!important;background:radial-gradient(circle at 50% 42%,rgba(34,211,238,.3),rgba(12,18,38,.96) 66%)!important;font-family:Georgia,serif!important;font-size:clamp(1.8rem,4vw,3.4rem)!important;line-height:1!important;text-shadow:0 0 18px rgba(34,211,238,.9)}
 .friends-page .sm-node-avatar.template-owner-symbol{font-size:1.55rem!important}
 .friends-page .warp-progress{overflow:visible!important}
@@ -244,12 +294,69 @@ html[data-doc-theme=starry] .slh-video-layer:after{content:"";position:absolute;
 .clone-mobile-blog summary::-webkit-details-marker{display:none}
 .clone-mobile-blog[open] summary{color:var(--clone-accent,#ffb000)}
 .clone-mobile-blog a{display:block;padding-left:32px;border-bottom:0}
-/* The blog flyout is a prominent two-option menu in both desktop themes. */
+/* Matching compact dropdowns for the blog links and background themes. */
+.VPNavBarMenuGroup>.menu .VPMenu,.nav-switcher>.ns-panel{box-sizing:border-box!important;display:grid!important;grid-template-rows:22px 36px 36px;gap:4px!important;width:192px!important;min-width:0!important;height:124px!important;padding:10px!important;border-radius:12px!important;border:1px solid var(--clone-border,#324c73)!important;background:color-mix(in srgb,var(--vp-c-bg-elv,#11172e) 94%,transparent)!important;box-shadow:0 18px 48px var(--clone-glow),inset 0 1px rgba(255,255,255,.06)!important}
+.VPNavBarMenuGroup>.menu .VPMenu>.items{display:contents}
+.clone-nav-panel-title,.nav-switcher .ns-title{box-sizing:border-box;margin:0!important;padding:0 8px 5px!important;border-bottom:1px solid var(--clone-border,#324c73);color:var(--clone-muted)!important;font:600 11px/16px Inter,"Microsoft YaHei",system-ui,sans-serif!important;letter-spacing:.08em!important}
+.VPNavBarMenuGroup>.menu .VPMenuLink .link,.nav-switcher .ns-opt{box-sizing:border-box!important;display:flex!important;align-items:center;width:100%;height:36px!important;min-height:0!important;margin:0;padding:0 10px!important;border-radius:7px!important;font-size:14px!important;line-height:20px!important;font-weight:600;letter-spacing:0;color:var(--clone-text,#e8edff);white-space:nowrap}
+.nav-switcher .ns-opt-icon{font-size:16px!important}
+.VPNavBarMenuGroup>.menu .VPMenuLink .link:hover{color:var(--clone-accent,#69d5ff);background:color-mix(in srgb,var(--clone-accent,#69d5ff) 10%,transparent)}
 @media(min-width:960px){
-  .VPNavBarMenuGroup>.menu{top:88px!important;right:0!important}
-  .VPNavBarMenuGroup>.menu .VPMenu{box-sizing:border-box;min-width:224px;padding:15px;border-radius:16px;border:1px solid color-mix(in srgb,var(--clone-accent,#ffb000) 52%,transparent);background:color-mix(in srgb,var(--vp-c-bg-elv,#17120d) 96%,black);box-shadow:0 16px 48px rgba(0,0,0,.5),0 0 24px var(--clone-glow,rgba(255,174,26,.2))}
-  .VPNavBarMenuGroup>.menu .VPMenuLink .link{display:block;padding:13px 16px;border-radius:10px;line-height:1.45;font-size:1.06rem;font-weight:650;letter-spacing:.02em;color:var(--clone-text,#f8ecd5);white-space:nowrap}
-  .VPNavBarMenuGroup>.menu .VPMenuLink .link:hover{color:var(--clone-accent,#ffb000);background:color-mix(in srgb,var(--clone-accent,#ffb000) 10%,transparent)}
-  .ns-panel,.st-panel{min-width:250px!important;padding:16px!important;border-radius:16px!important}.ns-title,.st-title{padding:3px 4px 12px!important;font-size:1rem!important;letter-spacing:.12em!important}.ns-opt,.st-row{min-height:54px!important;padding:12px 14px!important;border-radius:11px!important;font-size:1.06rem!important}.ns-opt-icon,.st-row-ico{font-size:1.25rem!important}.st-vol{padding:14px 8px 6px!important}
+  .VPNavBarMenuGroup>.menu{top:calc(var(--vp-nav-height,104px) + 8px)!important;right:0!important;padding-top:0!important}
+  .nav-switcher{height:var(--vp-nav-height,104px)!important}
+  .nav-switcher>.ns-panel{top:calc(100% + 8px)!important}
+  .st-panel{min-width:250px!important;padding:16px!important;border-radius:16px!important}.st-title{padding:3px 4px 12px!important;font-size:1rem!important;letter-spacing:.12em!important}.st-row{min-height:54px!important;padding:12px 14px!important;border-radius:11px!important;font-size:1.06rem!important}.st-row-ico{font-size:1.25rem!important}.st-vol{padding:14px 8px 6px!important}
 }
 @media(max-width:700px){.template-empty{min-height:180px;padding:34px 20px;margin:14px auto 28px}}
+/* The document scrollbar belongs to the active theme, like every inner panel. */
+html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--clone-accent,#69d5ff) 62%,#141a30) var(--vp-c-bg,#05060e)}
+html::-webkit-scrollbar{width:10px;height:10px}
+html::-webkit-scrollbar-track{background:var(--vp-c-bg,#05060e)}
+html::-webkit-scrollbar-thumb{border:2px solid var(--vp-c-bg,#05060e);border-radius:8px;background:color-mix(in srgb,var(--clone-accent,#69d5ff) 55%,#1a2036)}
+html::-webkit-scrollbar-thumb:hover{background:var(--clone-accent,#69d5ff)}
+/* Keep hero copy legible where the orbit video turns bright. */
+.slh-hero-inner{border-radius:28px;background:radial-gradient(ellipse 72% 66% at 50% 50%,rgba(4,8,22,.6),rgba(4,8,22,0) 78%)}
+.slh-subtitle,.slh-desc,.slh-eyebrow,.slh-hero-meta .meta{text-shadow:0 1px 10px rgba(3,6,18,.92),0 0 3px rgba(3,6,18,.85)}
+.slh-btn.ghost{background:rgba(6,10,26,.58);backdrop-filter:blur(6px)}
+/* Themed 404 for the static export. */
+.not-found{position:relative;display:grid;min-height:100vh;place-items:center;padding:96px 20px 60px;background:radial-gradient(ellipse 80% 60% at 50% 0%,var(--clone-glow,rgba(105,213,255,.16)),transparent 70%),var(--vp-c-bg,#05060e);color:var(--clone-text,#e8edff);text-align:center;font-family:Inter,"Microsoft YaHei",system-ui,sans-serif}
+.not-found__code{margin:0;font:700 clamp(5rem,16vw,9rem)/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;color:var(--clone-accent,#69d5ff);text-shadow:0 0 34px var(--clone-glow,rgba(105,213,255,.45))}
+.not-found__title{margin:14px 0 8px;font-size:clamp(1.2rem,3.4vw,1.7rem);font-weight:650}
+.not-found__desc{margin:0 auto 26px;max-width:34em;color:var(--clone-muted,#aeb9dc);font-size:.95rem;line-height:1.8}
+.not-found__actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.not-found__actions a{padding:11px 22px;border:1px solid var(--clone-border,#324c73);border-radius:10px;color:var(--clone-text,#e8edff);text-decoration:none;font-weight:600;background:color-mix(in srgb,var(--vp-c-bg-elv,#11172e) 88%,transparent);transition:border-color .18s ease,color .18s ease,transform .18s ease}
+.not-found__actions a:hover{border-color:var(--clone-accent,#69d5ff);color:var(--clone-accent,#69d5ff);transform:translateY(-1px)}
+.not-found__actions a.primary{border-color:var(--clone-accent,#69d5ff);color:var(--clone-accent,#69d5ff)}
+
+/* ---- Visual polish ------------------------------------------------------ */
+
+/* Home hero: the wave spans only the content column while the video is full
+   bleed, so fade its ends instead of showing a hard-edged band. */
+.slh-hero .slh-hero-wave{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+
+/* Home hero readability over the video: a soft scrim behind the title block
+   and brighter secondary text. */
+.slh-hero{isolation:isolate}
+.slh-hero::before{content:"";position:absolute;inset:4% 8% 10%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 50% 46% at 50% 48%,rgba(4,6,16,.62),rgba(4,6,16,.34) 55%,transparent 78%)}
+.slh-hero .slh-subtitle{color:#c6d4f0;text-shadow:0 1px 12px rgba(4,6,16,.85)}
+.slh-hero .slh-desc{color:#9fb1d0;text-shadow:0 1px 10px rgba(4,6,16,.9)}
+.slh-hero .slh-hero-meta{color:#8fa3c4}
+
+/* Cat guide hint: compact "?" after first view; hidden on touch screens,
+   where the Shift shortcuts do not apply. */
+.cp-shortcut.is-compact{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%;opacity:.7}
+.cp-shortcut.is-compact:hover,.cp-shortcut.is-compact:focus-visible{opacity:1}
+.cp-shortcut-q{margin:0!important;color:var(--clone-accent,#ffd98a);font:700 13px/1 Inter,sans-serif}
+@media (hover:none) and (pointer:coarse),(max-width:640px){.cp-shortcut,.cp-help{display:none!important}}
+
+/* Mobile header: breathing room after the logo, and a search button that
+   matches the neighbouring icon buttons. */
+@media (max-width:767px){
+  .VPNavBarTitle .title>span:first-child{margin-right:10px}
+  html[data-doc-theme] .VPNavBarSearch .DocSearch-Button{width:36px;height:36px;margin:0;padding:0;justify-content:center;background:transparent!important;border-radius:10px}
+}
+
+@media (prefers-reduced-motion:reduce){.cp-shortcut{transition:none}}
+
+/* Content pages when the database cannot be reached. */
+.content-db-error{margin:120px auto 80px;max-width:640px;padding:24px 28px;border:1px solid rgba(255,120,120,.35);border-radius:16px;background:rgba(40,12,18,.55);color:#ffd7d7;text-align:center;font-size:15px;line-height:1.7}

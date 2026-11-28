@@ -10,13 +10,13 @@ CREATE TABLE IF NOT EXISTS entries (
   body_md MEDIUMTEXT NOT NULL,
   tags JSON NOT NULL,
   status ENUM('draft', 'published') NOT NULL DEFAULT 'draft',
-  cover_media_id CHAR(36) NULL,
-  image_ids JSON NOT NULL,
+  cover_url VARCHAR(500) NULL,
+  image_urls JSON NOT NULL,
   published_at DATETIME(3) NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
-  UNIQUE KEY uq_entries_slug (slug),
+  UNIQUE KEY uq_entries_type_slug (type, slug),
   KEY idx_entries_public (type, status, published_at)
 ) ENGINE=InnoDB;
 

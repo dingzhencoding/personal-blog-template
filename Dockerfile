@@ -14,8 +14,10 @@ WORKDIR /app
 COPY --from=build /app/package*.json ./
 COPY --from=build /app/next.config.mjs ./
 COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/.next-build ./.next-build
+COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
+COPY --from=build /app/content ./content
+COPY --from=build /app/scripts/content.mjs /app/scripts/import-content.mjs ./scripts/
 COPY --from=build /app/src/components/sites ./src/components/sites
 EXPOSE 3000
 CMD ["npm", "run", "start"]

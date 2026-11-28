@@ -3,16 +3,23 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "resume:prepare": "node scripts/prepare-resume.mjs",
+    "predev": "npm run resume:prepare && npm run theme:css",
     "dev": "next dev",
+    "prebuild": "npm run resume:prepare && npm run theme:css",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "import-content": "node scripts/import-content.mjs",
+    "typecheck": "tsc --noEmit",
+    "theme:css": "node scripts/build-theme-css.mjs"
   },
   "dependencies": {
     "@types/three": "^0.186.0",
+    "gray-matter": "^4.0.3",
     "mermaid": "^11.12.0",
-    "mysql2": "^3.24.4",
+    "mysql2": "^3.24.6",
     "next": "^15.5.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",
@@ -24,6 +31,7 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "playwright": "^1.63.0",
+    "postcss": "^8.5.33",
     "typescript": "^5.9.0"
   }
 }

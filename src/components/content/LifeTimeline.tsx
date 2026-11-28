@@ -1,10 +1,9 @@
 "use client";
 
+import type { MouseEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import type { ContentEntry } from "../../lib/content/types";
-import { mediaUrl } from "../../lib/content/types";
+import BackgroundVideo from "./BackgroundVideo";
 import "./LifeTimeline.css";
 
 type SortOrder = "newest" | "oldest";
@@ -25,7 +24,8 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
-export function LifeTimeline({ entries }: { entries: ContentEntry[] }) {
+/** `bodies` holds each entry's Markdown, rendered on the server, keyed by id. */
+export function LifeTimeline({ entries, bodies }: { entries: ContentEntry[]; bodies: Record<number, ReactNode> }) {
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
   const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
 
@@ -47,6 +47,10 @@ export function LifeTimeline({ entries }: { entries: ContentEntry[] }) {
     if (!lightbox) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setLightbox(null);
+      if (event.key === "Tab") {
+        event.preventDefault();
+        document.querySelector<HTMLButtonElement>(".life-timeline__lightbox-close")?.focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     const previousOverflow = document.body.style.overflow;
@@ -57,27 +61,25 @@ export function LifeTimeline({ entries }: { entries: ContentEntry[] }) {
     };
   }, [lightbox]);
 
+  const openInlineImage = (event: MouseEvent<HTMLDivElement>) => {
+    const trigger = (event.target as HTMLElement).closest<HTMLElement>("[data-lightbox-src]");
+    if (trigger?.dataset.lightboxSrc) setLightbox({ src: trigger.dataset.lightboxSrc, alt: trigger.dataset.lightboxAlt || "记录图片" });
+  };
+
   return (
-    <section className="life-timeline" aria-label="日常生活记录">
-      <header className="life-timeline__hero">
-        <video
+    <section className="life-timeline" aria-label="日常生活记录" data-enter-off="">
+      <header className="life-timeline__hero" data-enter-hero>
+        <BackgroundVideo
           className="life-timeline__hero-video"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster="/media/lazy-river-poster.jpg"
-          aria-hidden="true"
-        >
-          <source src="/media/lazy-river-bg.mp4" type="video/mp4" />
-        </video>
+          src="/media/lazy-river-bg-v2.mp4"
+          poster="/media/lazy-river-poster.webp"
+        />
         <div className="life-timeline__hero-shade" aria-hidden="true" />
         <div className="life-timeline__hero-content">
-          <span className="life-timeline__eyebrow">🌿 LIFE</span>
-          <h1>日常生活记录</h1>
-          <p>把日子里值得留住的片刻，慢慢记下来。</p>
-          <div className="life-timeline__stats" aria-label="日常生活记录统计">
+          <span className="life-timeline__eyebrow" data-reveal>🌿 LIFE</span>
+          <h1 data-reveal>日常生活记录</h1>
+          <p data-reveal>把日子里值得留住的片刻，慢慢记下来。</p>
+          <div className="life-timeline__stats" data-reveal aria-label="日常生活记录统计">
             <span><strong>{visibleEntries.length}</strong> 条记录</span>
             <i aria-hidden="true" />
             <span>持续 <strong>更新中</strong></span>
@@ -88,7 +90,7 @@ export function LifeTimeline({ entries }: { entries: ContentEntry[] }) {
         <div className="life-timeline__hero-fade" aria-hidden="true" />
       </header>
 
-      <div className="life-timeline__toolbar">
+      <div className="life-timeline__toolbar" data-reveal>
         <div className="life-timeline__sort" role="group" aria-label="记录排序">
           <button
             type="button"
@@ -110,7 +112,7 @@ export function LifeTimeline({ entries }: { entries: ContentEntry[] }) {
       </div>
 
       {visibleEntries.length === 0 ? (
-        <div className="life-timeline__empty" role="status">
+        <div className="life-timeline__empty" role="status" data-reveal>
           <span aria-hidden="true">✦</span>
           <h2>还没有生活记录</h2>
           <p>写下第一条生活记录，它会出现在这里。</p>
@@ -118,44 +120,22 @@ export function LifeTimeline({ entries }: { entries: ContentEntry[] }) {
       ) : (
         <ol className="life-timeline__list">
           {visibleEntries.map((entry) => (
-            <li className="life-timeline__item" id={`moment-${entry.id}`} key={entry.id}>
+            <li className="life-timeline__item" data-reveal id={`moment-${entry.id}`} key={entry.id}>
               <article className="life-timeline__card">
                 <time className="life-timeline__date" dateTime={entryDate(entry)}>
                   {formatDate(entryDate(entry))}
                 </time>
                 {entry.title && <h2>{entry.title}</h2>}
-                <div className="life-timeline__markdown">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      img: ({ src, alt }) => {
-                        if (typeof src !== "string" || !src) return null;
-                        return (
-                          <button
-                            className="life-timeline__inline-image"
-                            type="button"
-                            aria-label={`查看图片：${alt || "记录图片"}`}
-                            onClick={() => setLightbox({ src, alt: alt || "记录图片" })}
-                          >
-                            <img src={src} alt={alt || "记录图片"} loading="lazy" />
-                          </button>
-                        );
-                      },
-                    }}
-                  >
-                    {entry.bodyMd}
-                  </ReactMarkdown>
-                </div>
-                {entry.imageIds.length > 0 && (
+                <div className="life-timeline__markdown" onClick={openInlineImage}>{bodies[entry.id]}</div>
+                {entry.imageUrls.length > 0 && (
                   <div className="life-timeline__images" aria-label="记录图片">
-                    {entry.imageIds.map((id, index) => {
-                      const src = mediaUrl(id);
+                    {entry.imageUrls.map((src, index) => {
                       const alt = `${entry.title || "生活记录"}，图片 ${index + 1}`;
                       return (
                         <button
                           className="life-timeline__image"
                           type="button"
-                          key={id}
+                          key={`${src}-${index}`}
                           aria-label={`查看${alt}`}
                           onClick={() => setLightbox({ src, alt })}
                         >

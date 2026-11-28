@@ -1,6 +1,9 @@
 "use client";
 
 import { useLayoutEffect } from "react";
+import { enhanceBackground } from "../shared/background";
+import { enhancePageEnter } from "@/lib/page-enter";
+import { enhanceBrandWord } from "./brand";
 import { enhanceGame } from "./game";
 import { enhanceNav } from "./nav";
 
@@ -39,27 +42,7 @@ function enhanceTerminal(root: HTMLElement) {
   };
   update();
   const interval = window.setInterval(update, 1600);
-  const canvas = root.querySelector<HTMLCanvasElement>(".rain-canvas");
-  let frame = 0;
-  let observer: ResizeObserver | undefined;
-  if (canvas) {
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      let drops: number[] = [];
-      const resize = () => { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; drops = Array.from({ length: Math.ceil(canvas.width / 25) }, () => Math.random() * canvas.height / 16); };
-      resize(); observer = new ResizeObserver(resize); observer.observe(canvas);
-      let tick = 0;
-      const draw = () => {
-        frame = requestAnimationFrame(draw);
-        if (++tick % 4) return;
-        ctx.fillStyle = "rgba(10,8,5,.12)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.font = "13px monospace";
-        drops.forEach((d, i) => { ctx.fillStyle = `rgba(255,176,0,${.1 + Math.random() * .16})`; ctx.fillText("01{}[]<>/;"[Math.floor(Math.random() * 10)], i * 25, d * 16); drops[i] = d * 16 > canvas.height && Math.random() > .965 ? 0 : d + .4; });
-      };
-      draw();
-    }
-  }
-  return () => { window.clearInterval(interval); cancelAnimationFrame(frame); observer?.disconnect(); };
+  return () => { window.clearInterval(interval); };
 }
 
 function enhanceCipher(root: HTMLElement) {
@@ -91,12 +74,45 @@ function enhanceCipher(root: HTMLElement) {
   return () => { buttons[0]?.removeEventListener("click", enter); buttons[1]?.removeEventListener("click", open); document.removeEventListener("keydown", esc); close(); };
 }
 
-export default function ClientEnhancements({ starMarkup }: { starMarkup: string }) {
+export default function ClientEnhancements() {
   useLayoutEffect(() => {
     const root = document.querySelector<HTMLElement>(".wasteland");
     if (!root) return;
-    const cleanup = [enhanceTerminal(root), enhanceCipher(root), enhanceGame(root), enhanceNav(root, starMarkup)];
-    return () => cleanup.forEach(fn => fn());
-  }, [starMarkup]);
+    let cyberCleanup: Array<() => void> = [];
+    const stopCyber = () => { cyberCleanup.forEach(fn => fn()); cyberCleanup = []; };
+    const startCyber = () => {
+      if (cyberCleanup.length) return;
+      cyberCleanup = [enhanceTerminal(root), enhanceCipher(root), enhanceGame(root)];
+    };
+    const app = document.querySelector<HTMLElement>("#app");
+    let disposeBg: (() => void) | null = null;
+    // The shared fixed code-rain backdrop is only drawn for the cyber theme;
+    // the starry home has its own background layers.
+    const syncBackground = () => {
+      if (document.documentElement.dataset.docTheme === "cyber") {
+        if (!disposeBg && app) disposeBg = enhanceBackground(app);
+      } else if (disposeBg) { disposeBg(); disposeBg = null; }
+    };
+    const syncTheme = () => {
+      if (document.documentElement.dataset.docTheme === "cyber") startCyber();
+      else stopCyber();
+      syncBackground();
+    };
+    window.addEventListener("clone:theme-change", syncTheme);
+    // The starry home is server-rendered next to this root, so no markup is passed.
+    const disposeNav = enhanceNav(root, "");
+    // Both theme homes live in the layout; the hidden one reveals when switched to.
+    const disposeEnter = enhancePageEnter(document.querySelector<HTMLElement>("#app .Layout") ?? root);
+    const disposeBrand = enhanceBrandWord(document);
+    syncTheme();
+    return () => {
+      window.removeEventListener("clone:theme-change", syncTheme);
+      stopCyber();
+      disposeBg?.();
+      disposeNav();
+      disposeEnter();
+      disposeBrand();
+    };
+  }, []);
   return null;
 }

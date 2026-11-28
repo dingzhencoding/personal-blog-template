@@ -27,15 +27,18 @@ type Meteor = {
   life: number;
 };
 
+const glyphs = "01ABCDEF{}[]<>/;:+-*=XYZ";
+const cellWidth = 14;
+const cellHeight = 16;
+const columnStep = 30;
+const fontSize = 14;
+
 /** Animate the document backdrop: code rain in cyber and the source site's starfield in starry. */
 export function enhanceBackground(root: HTMLElement): () => void {
   const canvas = root.querySelector<HTMLCanvasElement>(".doc-bg .bg-canvas.active");
   const context = canvas?.getContext("2d");
   if (!canvas || !context) return () => {};
 
-  const glyphs = "01ABCDEF{}[]<>/;:+-*=XYZ";
-  const cellWidth = 18;
-  const cellHeight = 20;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let streams: Stream[] = [];
   let stars: Star[] = [];
@@ -46,8 +49,8 @@ export function enhanceBackground(root: HTMLElement): () => void {
   let startedAt = performance.now();
   let lastDraw = 0;
   let lastMeteorFrame = startedAt;
-  let scrolling = false;
-  let scrollTimer = 0;
+  let scrollHoldUntil = 0;
+  let glyphSprites: { head: HTMLCanvasElement[][]; body: HTMLCanvasElement[][] } | null = null;
 
   const makeStars = () => {
     let seed = (0x65a51e7 ^ Math.round(width * 17 + height * 31)) >>> 0;
@@ -68,19 +71,41 @@ export function enhanceBackground(root: HTMLElement): () => void {
     }));
   };
 
+  // Glyph alpha is baked into the sprites, so a frame is pure drawImage calls
+  // with no per-glyph canvas state changes.
+  const makeGlyphSprites = (ratio: number) => {
+    const build = (color: string, levels: number) => Array.from({ length: levels }, (_, level) =>
+      Array.from(glyphs, glyph => {
+        const sprite = document.createElement("canvas");
+        sprite.width = Math.ceil(cellWidth * ratio);
+        sprite.height = Math.ceil(cellHeight * ratio);
+        const spriteContext = sprite.getContext("2d");
+        if (spriteContext) {
+          spriteContext.globalAlpha = (level + .5) / levels;
+          spriteContext.font = `bold ${fontSize * ratio}px Consolas, monospace`;
+          spriteContext.textAlign = "center";
+          spriteContext.fillStyle = color;
+          spriteContext.fillText(glyph, (cellWidth / 2) * ratio, fontSize * ratio);
+        }
+        return sprite;
+      }));
+    return { head: build("rgb(255, 207, 112)", 8), body: build("rgb(255, 169, 36)", 10) };
+  };
+
   const resize = () => {
     width = window.innerWidth;
     height = window.innerHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    streams = Array.from({ length: Math.ceil(width / cellWidth) }, (_, index) => {
+    glyphSprites = makeGlyphSprites(ratio);
+    streams = Array.from({ length: Math.ceil(width / columnStep) }, (_, index) => {
       const length = 20 + Math.floor(Math.random() * 32);
       return {
-        x: index * cellWidth + Math.random() * 5,
+        x: index * columnStep + Math.random() * 5,
         offset: Math.random() * height,
-        speed: 72 + Math.random() * 48,
+        speed: 100 + Math.random() * 60,
         length,
         alpha: .28 + Math.random() * .26,
         seed: Math.floor(Math.random() * glyphs.length),
@@ -92,23 +117,25 @@ export function enhanceBackground(root: HTMLElement): () => void {
   };
 
   const drawCyber = (time: number) => {
-    const elapsed = reducedMotion.matches ? 0 : (time - startedAt) / 1000;
+    // rAF timestamps can predate the performance.now() captured in sync(), which
+    // would make the flicker index negative.
+    const elapsed = reducedMotion.matches ? 0 : Math.max(0, (time - startedAt) / 1000);
     const flicker = Math.floor(elapsed * 6);
-    context.font = "16px Consolas, monospace";
-    context.textAlign = "center";
-    streams.forEach(stream => {
+    const sprites = glyphSprites;
+    if (!sprites) return;
+    for (const stream of streams) {
       const head = (stream.offset + elapsed * stream.speed) % height;
       for (let index = 0; index < stream.length; index++) {
         const y = (head - index * cellHeight + height) % height;
         const fade = 1 - index / stream.length;
-        const opacity = stream.alpha * fade * fade * (index === 0 ? 1.4 : 1);
-        context.fillStyle = index === 0
-          ? `rgba(255, 207, 112, ${Math.min(opacity, .65)})`
-          : `rgba(255, 169, 36, ${opacity})`;
-        const glyph = glyphs[(stream.seed + index * 7 + flicker) % glyphs.length];
-        context.fillText(glyph, stream.x, y);
+        const opacity = Math.min(stream.alpha * fade * fade * (index === 0 ? 1.4 : 1), index === 0 ? .65 : 1);
+        if (opacity < .02) continue;
+        const glyph = (stream.seed + index * 7 + flicker) % glyphs.length;
+        const set = index === 0 ? sprites.head : sprites.body;
+        const level = Math.min(set.length - 1, Math.floor(opacity * set.length));
+        context.drawImage(set[level][glyph], stream.x - cellWidth / 2, y - fontSize, cellWidth, cellHeight);
       }
-    });
+    }
   };
 
   const drawStarry = (time: number) => {
@@ -213,12 +240,21 @@ export function enhanceBackground(root: HTMLElement): () => void {
   };
 
   const tick = (time: number) => {
-    if (!scrolling && time - lastDraw >= 33) {
+    // While the user scrolls, keep the rain falling at a cheaper cadence
+    // instead of pausing it (a full stop read as a freeze) or running the
+    // full 30fps (the extra fill work made scrolling stutter).
+    const interval = time < scrollHoldUntil ? 50 : 33;
+    if (time - lastDraw >= interval) {
       render(time);
       lastDraw = time;
     }
     frame = window.requestAnimationFrame(tick);
   };
+
+  const markScrolling = () => { scrollHoldUntil = performance.now() + 180; };
+
+  // The home hides its doc-bg under the starry theme, so nothing needs painting there.
+  const docBgHidden = () => !canvas.parentElement || getComputedStyle(canvas.parentElement).display === "none";
 
   const sync = () => {
     window.cancelAnimationFrame(frame);
@@ -227,7 +263,8 @@ export function enhanceBackground(root: HTMLElement): () => void {
     lastMeteorFrame = startedAt;
     meteors = [];
     render(startedAt);
-    if (["cyber", "starry"].includes(document.documentElement.dataset.docTheme || "") && !reducedMotion.matches && !document.hidden) {
+    const theme = document.documentElement.dataset.docTheme || "";
+    if (["cyber", "starry"].includes(theme) && !reducedMotion.matches && !document.hidden && !docBgHidden()) {
       frame = window.requestAnimationFrame(tick);
     }
   };
@@ -238,15 +275,7 @@ export function enhanceBackground(root: HTMLElement): () => void {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-doc-theme"] });
   reducedMotion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
-  const onScroll = () => {
-    scrolling = true;
-    window.clearTimeout(scrollTimer);
-    scrollTimer = window.setTimeout(() => {
-      scrolling = false;
-      lastDraw = 0;
-    }, 110);
-  };
-  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("scroll", markScrolling, { passive: true });
   resize();
   sync();
 
@@ -256,8 +285,7 @@ export function enhanceBackground(root: HTMLElement): () => void {
     themeObserver.disconnect();
     reducedMotion.removeEventListener("change", sync);
     document.removeEventListener("visibilitychange", sync);
-    window.removeEventListener("scroll", onScroll);
-    window.clearTimeout(scrollTimer);
+    window.removeEventListener("scroll", markScrolling);
     context.clearRect(0, 0, width, height);
   };
 }

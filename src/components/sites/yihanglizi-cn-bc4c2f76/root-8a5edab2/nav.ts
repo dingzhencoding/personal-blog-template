@@ -1,6 +1,7 @@
+import { createBackgroundMusic, type MusicState } from "@/lib/background-music";
 import dipperStates from "./dipper-states.json";
 import zodiacStates from "./zodiac-states.json";
-import { mountCosmicGalaxy } from "./cosmic-galaxy";
+import { canPlayBackgroundVideo, homeBackgroundVideo, inlineVideoAttributes, manageBackgroundVideo } from "@/lib/background-video";
 
 const links: ReadonlyArray<readonly [string, string]> = [
   ["首页", "/"],
@@ -34,6 +35,8 @@ const escapeSearchHtml = (value: string) => value.replace(/[&<>'"]/g, character 
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;",
 }[character] ?? character));
 
+let searchIndexCache: SearchItem[] | null = null;
+
 const stripMarkdown = (value: string) => value
   .replace(/```[\s\S]*?```/g, " ")
   .replace(/`([^`]+)`/g, "$1")
@@ -57,17 +60,25 @@ function paintGalaxy(container: HTMLElement) {
   const canvas = container.querySelector<HTMLCanvasElement>(".galaxy canvas");
   if (!canvas) return () => {};
   const clock = container.querySelector<HTMLElement>(".slh-bar-clock");
+  const uptime = container.querySelector<HTMLElement>(".slh-uptime-ico")?.parentElement ?? null;
+  const sessionStart = Date.now();
   const updateClock = () => {
+    if (document.hidden) return;
     if (clock) {
       clock.textContent = new Date().toLocaleTimeString("zh-CN", {
         hour12: false,
         timeZone: "Asia/Shanghai",
       });
     }
+    if (uptime?.lastChild) uptime.lastChild.textContent = new Date(Date.now() - sessionStart).toISOString().slice(11, 19);
   };
   updateClock();
   const clockInterval = window.setInterval(updateClock, 1000);
-  const disposeCosmic = mountCosmicGalaxy(container);
+  let disposeCosmic = () => {};
+  let cosmicCancelled = false;
+  void import("./cosmic-galaxy").then(module => {
+    if (!cosmicCancelled) disposeCosmic = module.mountCosmicGalaxy(container);
+  });
   const buttons=container.querySelectorAll<HTMLButtonElement>(".slh-btn");
   const scrollGalaxy=()=>container.querySelector(".slh-nav")?.scrollIntoView({behavior:"smooth"});
   const scrollGame=()=>container.querySelector(".slh-tech")?.scrollIntoView({behavior:"smooth"});
@@ -76,6 +87,23 @@ function paintGalaxy(container: HTMLElement) {
   const dipperPanel=container.querySelector<HTMLElement>(".dipper-panel");
   const dipperCursor=container.querySelector<SVGCircleElement>(".dipper-cursor");
   let activeDipper=0, dipperSwap=0, dipperAnimation:Animation|null=null;
+  // Each Dipper star links one recent article (newest first) once the index loads.
+  let recentDocs:Array<{title:string;href:string}>=[];
+  const fillDipperDoc=(index:number)=>{
+    const doc=recentDocs[index];
+    const card=dipperPanel?.querySelector<HTMLElement>(".dp-card");
+    if(!doc||!card)return;
+    const title=card.querySelector<HTMLElement>(".dp-doc-title");
+    const go=card.querySelector<HTMLAnchorElement>(".dp-go");
+    if(title)title.textContent=doc.title;
+    if(go)go.href=doc.href;
+  };
+  let recentDocsCancelled=false;
+  void fetch("/api/search",{cache:"force-cache"}).then(response=>response.ok?response.json():null).then((payload:{entries?:Array<{type?:string;slug?:string;title?:string}>}|null)=>{
+    if(recentDocsCancelled||!Array.isArray(payload?.entries))return;
+    recentDocs=payload.entries.filter(entry=>entry.type==="article"&&entry.slug&&entry.title).slice(0,7).map(entry=>({title:entry.title!,href:`/moments/tech/${entry.slug}/`}));
+    fillDipperDoc(activeDipper);
+  }).catch(()=>{});
   const selectDipper=(index:number)=>{
     if(index===activeDipper)return;
     activeDipper=index;
@@ -87,7 +115,7 @@ function paintGalaxy(container: HTMLElement) {
     dipperAnimation?.cancel();
     const nextCard=dipperStates[index].replace(/\sdip-swap-[^"\s]+/g, "");
     const oldCard=dipperPanel.querySelector<HTMLElement>(".dp-card");
-    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||!oldCard){dipperPanel.innerHTML=nextCard;return;}
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||!oldCard){dipperPanel.innerHTML=nextCard;fillDipperDoc(index);return;}
     const leave=oldCard.animate(
       [{opacity:1,transform:"translate(0) scale(1)"},{opacity:0,transform:"translate(-14px) scale(.985)"}],
       {duration:300,easing:"ease"},
@@ -96,6 +124,7 @@ function paintGalaxy(container: HTMLElement) {
     void leave.finished.then(()=>{
       if(swap!==dipperSwap)return;
       dipperPanel.innerHTML=nextCard;
+      fillDipperDoc(index);
       const newCard=dipperPanel.querySelector<HTMLElement>(".dp-card");
       if(!newCard)return;
       const enter=newCard.animate(
@@ -208,7 +237,7 @@ function paintGalaxy(container: HTMLElement) {
   const toggleZodiacSound=()=>{wheelMuted=!wheelMuted;zodiacSound?.classList.toggle("off",wheelMuted);if(zodiacSound){zodiacSound.title=wheelMuted?"开启轮盘音效":"关闭轮盘音效";const icon=zodiacSound.querySelector("span");if(icon)icon.textContent=wheelMuted?"🔇":"🔊";}if(!wheelMuted)playZodiacTone("triangle",784,.1,.06);};
   spin?.addEventListener("click",turn);
   zodiacSound?.addEventListener("click",toggleZodiacSound);
-  return ()=>{window.clearInterval(clockInterval);disposeCosmic();window.cancelAnimationFrame(wheelFrame);window.clearTimeout(pointerTimer);void zodiacAudioContext?.close();dipperSwap++;dipperAnimation?.cancel();buttons[0]?.removeEventListener("click",scrollGalaxy);buttons[1]?.removeEventListener("click",scrollGame);dipperListeners.forEach(fn=>fn());zodiacListeners.forEach(fn=>fn());spin?.removeEventListener("click",turn);zodiacSound?.removeEventListener("click",toggleZodiacSound);};
+  return ()=>{window.clearInterval(clockInterval);cosmicCancelled=true;recentDocsCancelled=true;disposeCosmic();window.cancelAnimationFrame(wheelFrame);window.clearTimeout(pointerTimer);void zodiacAudioContext?.close();dipperSwap++;dipperAnimation?.cancel();buttons[0]?.removeEventListener("click",scrollGalaxy);buttons[1]?.removeEventListener("click",scrollGame);dipperListeners.forEach(fn=>fn());zodiacListeners.forEach(fn=>fn());spin?.removeEventListener("click",turn);zodiacSound?.removeEventListener("click",toggleZodiacSound);};
 }
 
 export function enhanceNav(root: HTMLElement, starMarkup: string) {
@@ -227,10 +256,22 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
     adminLink.textContent = "+";
     sound?.insertAdjacentElement("afterend", adminLink);
   }
+  const blogMenu = document.querySelector<HTMLButtonElement>(".VPNavBarMenuGroup button");
+  const blogFlyout = blogMenu?.closest<HTMLElement>(".VPFlyout");
+  const blogPanelTitle = document.createElement("div");
+  blogPanelTitle.className = "clone-nav-panel-title";
+  blogPanelTitle.textContent = "博客";
+  blogFlyout?.querySelector(".VPMenu")?.prepend(blogPanelTitle);
+  const closeBlogMenu = () => {
+    blogMenu?.setAttribute("aria-expanded", "false");
+    blogFlyout?.classList.remove("clone-flyout-open");
+  };
+  closeBlogMenu();
   const closeThemePanel = () => {
     nav?.classList.remove("open");
     nav?.querySelector(".ns-panel")?.remove();
     navButton?.setAttribute("title", "切换背景主题");
+    navButton?.setAttribute("aria-expanded", "false");
   };
   const closeSoundPanel = () => {
     sound?.classList.remove("open");
@@ -240,6 +281,7 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
   const closePanelsOnOutsidePointer = (event: PointerEvent) => {
     const target = event.target;
     if (!(target instanceof Node)) return;
+    if (blogFlyout && !blogFlyout.contains(target)) closeBlogMenu();
     if (nav?.classList.contains("open") && !nav.contains(target)) closeThemePanel();
     if (sound?.classList.contains("open") && !sound.contains(target)) closeSoundPanel();
   };
@@ -249,12 +291,49 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
   const themeStorageKey = "clone-site-theme";
   const themeDefaultKey = "clone-site-theme-default";
   const themeDefaultVersion = "starry-default-v2";
-  const orbitVideoMarkup = '<video class="slh-video" muted loop playsinline preload="auto" disablepictureinpicture><source src="/media/starlight-orbit.mp4" type="video/mp4"></video>';
+  const orbitPosterMarkup = `<img class="slh-video slh-video-poster" src="${homeBackgroundVideo.poster}" alt="" decoding="async" fetchpriority="high">`;
   if (window.localStorage.getItem(themeDefaultKey) !== themeDefaultVersion) {
     window.localStorage.setItem(themeStorageKey, "星空极光");
     window.localStorage.setItem(themeDefaultKey, themeDefaultVersion);
   }
   let themeChoice = window.localStorage.getItem(themeStorageKey) || "星空极光";
+  let orbitPlayback: ReturnType<typeof manageBackgroundVideo> | undefined;
+  const syncOrbitPlayback = () => {
+    const layer = star?.querySelector<HTMLElement>(".slh-video-layer");
+    if (!layer) return;
+    let video = layer.querySelector<HTMLVideoElement>("video.slh-video");
+    // Never expose an autoplaying video to Baidu before the compatibility check.
+    if (!canPlayBackgroundVideo()) {
+      if (video) {
+        orbitPlayback?.dispose();
+        orbitPlayback = undefined;
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        video.remove();
+      }
+      return;
+    }
+    if (document.hidden || themeChoice !== "星空极光") { orbitPlayback?.sync(); return; }
+    if (!video) {
+      video = document.createElement("video");
+      video.className = "slh-video";
+      video.muted = true;
+      video.defaultMuted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.disablePictureInPicture = true;
+      video.disableRemotePlayback = true;
+      for (const [name, value] of Object.entries(inlineVideoAttributes)) video.setAttribute(name, value);
+      video.poster = homeBackgroundVideo.poster;
+      video.src = homeBackgroundVideo.src;
+      layer.append(video);
+    }
+    // React's development remount can leave the existing video in the layer.
+    orbitPlayback ??= manageBackgroundVideo(video, () => themeChoice === "星空极光");
+    orbitPlayback?.sync();
+  };
   const selectTheme = (name: string) => {
     themeChoice = name;
     window.localStorage.setItem(themeStorageKey, name);
@@ -267,17 +346,17 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
       root.querySelectorAll<HTMLElement>("[data-theme]").forEach(node => node.dataset.theme = starry ? "starry" : "cyber");
     }
     if (starry && isHome && appContent) {
-      if (!star) {
+      if (!star && starMarkup) {
         const holder = document.createElement("div");holder.innerHTML=starMarkup;
         star=holder.firstElementChild as HTMLElement;
         const videoLayer=document.createElement("div");
         videoLayer.className="slh-video-layer";
         videoLayer.setAttribute("aria-hidden","true");
-        videoLayer.innerHTML=orbitVideoMarkup;
+        videoLayer.innerHTML=orbitPosterMarkup;
         star.prepend(videoLayer);
         appContent.append(star);createdStar=true;
       }
-      if (!galaxyReady) { disposeGalaxy=paintGalaxy(star); galaxyReady=true; }
+      if (star && !galaxyReady) { disposeGalaxy=paintGalaxy(star); galaxyReady=true; }
     }
     if (!starry && galaxyReady) {
       disposeGalaxy();
@@ -285,29 +364,22 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
       galaxyReady = false;
     }
     if (star) star.style.display = starry ? "" : "none";
-    const activeVideo = star?.querySelector("video");
-    if (activeVideo) {
-      if (starry && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) void activeVideo.play().catch(() => {});
-      else activeVideo.pause();
-    }
+    syncOrbitPlayback();
+    window.dispatchEvent(new Event("clone:theme-change"));
     closeThemePanel();
     window.scrollTo({top:0,behavior:"instant"});
   };
   selectTheme(themeChoice);
-  const syncOrbitPlayback = () => {
-    const video = star?.querySelector<HTMLVideoElement>(".slh-video");
-    if (!video) return;
-    if (!document.hidden && themeChoice === "星空极光" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) void video.play().catch(() => {});
-    else video.pause();
-  };
   document.addEventListener("visibilitychange", syncOrbitPlayback);
   const toggleTheme = () => {
     if (!nav) return;
     const open=!nav.classList.contains("open");
     if (!open) { closeThemePanel(); return; }
+    closeBlogMenu();
     closeSoundPanel();
     nav.classList.add("open");
     navButton?.setAttribute("title","收起");
+    navButton?.setAttribute("aria-expanded", "true");
     nav.querySelector(".ns-panel")?.remove();
     const panel=document.createElement("div");panel.className="ns-panel";panel.setAttribute("data-v-deb9fdfc","");
     panel.innerHTML=`<div data-v-deb9fdfc class="ns-title">背景主题</div>${[["✦","星空极光"],["⚡","赛博编程"]].map(([icon,name])=>`<button data-v-deb9fdfc class="ns-opt ${name===themeChoice?"active":""}"><span data-v-deb9fdfc class="ns-opt-icon">${icon}</span><span data-v-deb9fdfc class="ns-opt-label">${name}</span>${name===themeChoice?'<span data-v-deb9fdfc class="ns-opt-check">✓</span>':""}</button>`).join("")}`;
@@ -324,29 +396,36 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
   let soundVolume=Number.isFinite(storedVolume)?Math.min(100,Math.max(0,storedVolume)):100;
   document.documentElement.dataset.soundEffects=effects?"on":"off";
   document.documentElement.dataset.soundVolume=String(soundVolume/100);
-  const audio = new Audio("/sites/yihanglizi-cn-bc4c2f76/root-8a5edab2/audio/bgm.mp3");
-  audio.loop = true; audio.volume = soundVolume/100;
-  document.documentElement.dataset.backgroundMusic=music?"loading":"off";
-  const markMusicPlaying=()=>{document.documentElement.dataset.backgroundMusic="playing";};
-  const markMusicPaused=()=>{document.documentElement.dataset.backgroundMusic=music?"paused":"off";};
-  audio.addEventListener("playing",markMusicPlaying);
-  audio.addEventListener("pause",markMusicPaused);
-  const savedMusicTime=Number(window.sessionStorage.getItem("clone-background-music-time")||"0");
-  const restoreMusicTime=()=>{if(Number.isFinite(savedMusicTime)&&savedMusicTime>0&&Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=savedMusicTime%audio.duration;};
-  audio.addEventListener("loadedmetadata",restoreMusicTime,{once:true});
-  let resumeMusic:((event:Event)=>void)|null=null;
-  const tryPlayMusic=()=>{
-    if(!music)return;
-    void audio.play().catch(()=>{
-      if(resumeMusic)return;
-      resumeMusic=()=>{resumeMusic=null;if(music)void audio.play().catch(()=>{});};
-      document.addEventListener("pointerdown",resumeMusic,{once:true});
-    });
+  let musicState: MusicState = "off";
+  const updateMusicRow = () => {
+    const button = sound?.querySelectorAll<HTMLButtonElement>(".st-row")[1];
+    if (!button) return;
+    button.setAttribute("data-background-music-toggle", "");
+    const labels = { off: "OFF", loading: "加载中…", playing: soundVolume === 0 ? "已静音" : "播放中", paused: "点击播放", blocked: "点击播放", error: "网络慢·重试" };
+    button.classList.toggle("on", music);
+    button.setAttribute("aria-pressed", String(music));
+    const label = button.querySelector(".st-row-state");
+    if (label) label.textContent = labels[musicState];
   };
-  const saveMusicProgress=()=>{if(Number.isFinite(audio.currentTime))window.sessionStorage.setItem("clone-background-music-time",String(audio.currentTime));};
-  audio.addEventListener("timeupdate",saveMusicProgress);
-  window.addEventListener("beforeunload",saveMusicProgress);
-  if(music)tryPlayMusic();
+  const backgroundMusic = createBackgroundMusic({
+    src: "/media/background-music-v2.m4a",
+    enabled: music,
+    volume: soundVolume / 100,
+    resumeAt: Number(window.sessionStorage.getItem("clone-background-music-time") || "0"),
+    onState: state => {
+      musicState = state;
+      document.documentElement.dataset.backgroundMusic = state;
+      updateMusicRow();
+    },
+  });
+  const audio = backgroundMusic.audio;
+  const saveMusicProgress = () => {
+    if (audio.readyState >= HTMLMediaElement.HAVE_METADATA && Number.isFinite(audio.currentTime)) {
+      window.sessionStorage.setItem("clone-background-music-time", String(audio.currentTime));
+    }
+  };
+  audio.addEventListener("timeupdate", saveMusicProgress);
+  window.addEventListener("beforeunload", saveMusicProgress);
   let audioContext: AudioContext | null = null;
   const playTone=(type:OscillatorType,from:number,to:number,duration:number,level:number,delay=0)=>{
     audioContext??=new AudioContext();
@@ -373,7 +452,7 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
         playTone("sawtooth",170,760,.22,.085);playTone("sine",980,260,.3,.075,.035);playTone("triangle",1280,620,.2,.04,.075);
         const url=new URL(anchor.href,location.href);
         if(url.origin===location.origin&&!anchor.target&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
-          event.preventDefault();saveMusicProgress();window.setTimeout(()=>{location.href=url.href;},150);
+          saveMusicProgress();
         }
       }else{
         playTone("sine",520,840,.11,.065);playTone("triangle",1040,690,.16,.035,.025);
@@ -385,23 +464,55 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
     if(!sound)return;
     const open=!sound.classList.contains("open");
     if(!open){closeSoundPanel();return;}
+    closeBlogMenu();
     closeThemePanel();
     sound.classList.add("open");
     soundButton?.setAttribute("title","收起声音设置");sound.querySelector(".st-panel")?.remove();
     const panel=document.createElement("div");panel.className="st-panel";panel.setAttribute("data-v-316b056f","");
     panel.innerHTML=`<div data-v-316b056f class="st-title">声音设置</div><button data-v-316b056f class="st-row ${effects?"on":""}"><span data-v-316b056f class="st-row-ico">🔔</span><span data-v-316b056f class="st-row-label">交互音效</span><span data-v-316b056f class="st-row-state">${effects?"ON":"OFF"}</span></button><button data-v-316b056f class="st-row ${music?"on":""}"><span data-v-316b056f class="st-row-ico">🎶</span><span data-v-316b056f class="st-row-label">背景音乐</span><span data-v-316b056f class="st-row-state">${music?"ON":"OFF"}</span></button><div data-v-316b056f class="st-vol"><span data-v-316b056f class="st-vol-ico">🔊</span><input data-v-316b056f class="st-range" type="range" min="0" max="100" step="1" aria-label="音量 ${soundVolume}%" value="${soundVolume}"><span data-v-316b056f class="st-vol-num">${soundVolume}</span></div><div data-v-316b056f class="st-tip">音乐状态与播放进度会跨页面保持</div>`;
     sound.append(panel);
-    panel.querySelectorAll<HTMLButtonElement>(".st-row").forEach((button,index)=>button.addEventListener("click",()=>{if(index===0){effects=!effects;window.localStorage.setItem("clone-sound-effects",effects?"on":"off");document.documentElement.dataset.soundEffects=effects?"on":"off";}else {music=!music;window.localStorage.setItem("clone-background-music",music?"on":"off");if(music)tryPlayMusic();else {saveMusicProgress();audio.pause();}}const on=index===0?effects:music;button.classList.toggle("on",on);button.querySelector(".st-row-state")!.textContent=on?"ON":"OFF";}));
-    panel.querySelector<HTMLInputElement>(".st-range")?.addEventListener("input",e=>{soundVolume=Number((e.target as HTMLInputElement).value);panel.querySelector(".st-vol-num")!.textContent=String(soundVolume);audio.volume=soundVolume/100;document.documentElement.dataset.soundVolume=String(soundVolume/100);window.localStorage.setItem("clone-sound-volume",String(soundVolume));});
+    updateMusicRow();
+    panel.querySelectorAll<HTMLButtonElement>(".st-row").forEach((button, index) => button.addEventListener("click", () => {
+      if (index === 0) {
+        effects = !effects;
+        window.localStorage.setItem("clone-sound-effects", effects ? "on" : "off");
+        document.documentElement.dataset.soundEffects = effects ? "on" : "off";
+        button.classList.toggle("on", effects);
+        button.querySelector(".st-row-state")!.textContent = effects ? "ON" : "OFF";
+      } else if (music && ["blocked", "paused", "error"].includes(musicState)) {
+        backgroundMusic.play();
+      } else {
+        music = !music;
+        window.localStorage.setItem("clone-background-music", music ? "on" : "off");
+        if (!music) saveMusicProgress();
+        backgroundMusic.setEnabled(music);
+        updateMusicRow();
+      }
+    }));
+    panel.querySelector<HTMLInputElement>(".st-range")?.addEventListener("input", event => {
+      const range = event.target as HTMLInputElement;
+      soundVolume = Number(range.value);
+      range.setAttribute("aria-label", "音量 " + soundVolume + "%");
+      panel.querySelector(".st-vol-num")!.textContent = String(soundVolume);
+      audio.volume = soundVolume / 100;
+      document.documentElement.dataset.soundVolume = String(soundVolume / 100);
+      window.localStorage.setItem("clone-sound-volume", String(soundVolume));
+      updateMusicRow();
+    });
   };
   soundButton?.addEventListener("click",toggleSound);
-  document.addEventListener("pointerdown",closePanelsOnOutsidePointer);
+  document.addEventListener("pointerdown",closePanelsOnOutsidePointer,true);
 
   const burger=document.querySelector<HTMLButtonElement>(".VPNavBarHamburger");let mobile:HTMLElement|null=null;
-  const toggleMobile=()=>{const open=burger?.getAttribute("aria-expanded")!=="true";burger?.setAttribute("aria-expanded",String(open));document.querySelector(".VPNavBar")?.classList.toggle("screen-open",open);mobile?.remove();mobile=null;if(open){mobile=document.createElement("div");mobile.className="clone-mobile-menu";mobile.innerHTML=`<details class="clone-mobile-blog"><summary>博客 <span aria-hidden="true">⌄</span></summary>${journalLinks.map(([label,url])=>`<a href="${url}">${label}</a>`).join("")}</details>${links.map(([name,href])=>`<a href="${href}">${name}</a>`).join("")}<a href="/write/">＋ 内容管理</a>`;document.body.append(mobile);}};
+  const toggleMobile=()=>{const open=burger?.getAttribute("aria-expanded")!=="true";burger?.setAttribute("aria-expanded",String(open));document.querySelector(".VPNavBar")?.classList.toggle("screen-open",open);mobile?.remove();mobile=null;if(open){mobile=document.createElement("div");mobile.className="clone-mobile-menu";mobile.innerHTML=`<details class="clone-mobile-blog"><summary>博客 <span aria-hidden="true">⌄</span></summary>${journalLinks.map(([label,url])=>`<a href="${url}">${label}</a>`).join("")}</details>${links.map(([name,href])=>`<a href="${href}">${name}</a>`).join("")}`;document.body.append(mobile);}};
   burger?.addEventListener("click",toggleMobile);
-  const blogMenu=document.querySelector<HTMLButtonElement>(".VPNavBarMenuGroup button");
-  const toggleBlogMenu=()=>{const expanded=blogMenu?.getAttribute("aria-expanded")!=="true";blogMenu?.setAttribute("aria-expanded",String(expanded));blogMenu?.closest(".VPFlyout")?.classList.toggle("clone-flyout-open",expanded);};
+  const toggleBlogMenu = () => {
+    if (blogMenu?.getAttribute("aria-expanded") === "true") { closeBlogMenu(); return; }
+    closeThemePanel();
+    closeSoundPanel();
+    blogMenu?.setAttribute("aria-expanded", "true");
+    blogFlyout?.classList.add("clone-flyout-open");
+  };
   blogMenu?.addEventListener("click",toggleBlogMenu);
 
   const searchButton=document.querySelector<HTMLButtonElement>(".DocSearch-Button");let search:HTMLElement|null=null;
@@ -409,7 +520,7 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
   const searchButtonPlaceholder=searchButton?.querySelector<HTMLElement>(".DocSearch-Button-Placeholder")??null;
   const searchButtonPlaceholderText=searchButtonPlaceholder?.textContent??null;
   if(searchButton){searchButton.setAttribute("aria-label","搜索知识文章");}
-  if(searchButtonPlaceholder){searchButtonPlaceholder.textContent="🔍 搜索文章";}
+  if(searchButtonPlaceholder){searchButtonPlaceholder.textContent="搜索文章";}
   let searchItems:SearchItem[]=[],searchRequest=0,searchDetails=true,searchActive=0,searchLoading=false,searchLoadFailed=false;
   let searchPreviousOverflow="",searchPreviousFocus:HTMLElement|null=null;
   const closeSearch=()=>{
@@ -433,18 +544,24 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
   const loadSearchEntries=async(layer:HTMLElement,update:()=>void)=>{
     const request=++searchRequest;
     try{
-      const response=await fetch("/api/entries?type=article",{cache:"no-store"});
-      if(!response.ok)throw new Error("article search unavailable");
-      const payload=await response.json();
+      if(!searchIndexCache){
+        const response=await fetch("/api/search",{cache:"force-cache"});
+        if(!response.ok)throw new Error("article search unavailable");
+        const payload=await response.json();
+        searchIndexCache=(Array.isArray(payload?.entries)?payload.entries:[])
+          .filter((entry:SearchEntry)=>entry.type==="article")
+          .map(entryToSearchItem);
+      }
       if(request!==searchRequest||!layer.isConnected)return;
-      searchItems=(Array.isArray(payload?.entries)?payload.entries:[])
-        .filter((entry:SearchEntry)=>entry.type==="article")
-        .map(entryToSearchItem);
+      searchItems=searchIndexCache ?? [];
       searchLoadFailed=false;
     }catch{if(request===searchRequest){searchItems=[];searchLoadFailed=true;}}
     finally{if(request===searchRequest&&layer.isConnected){searchLoading=false;update();}}
   };
   const openSearch=()=>{
+    closeBlogMenu();
+    closeThemePanel();
+    closeSoundPanel();
     if(search){search.querySelector<HTMLInputElement>("input")?.focus();return;}
     searchPreviousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
     searchPreviousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
@@ -487,7 +604,7 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
     update();input.focus();void loadSearchEntries(layer,update);
   };
   searchButton?.addEventListener("click",openSearch);
-  const keydown=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch();}if(e.key==="Escape")closeSearch();};
+  const keydown=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch();}if(e.key==="Escape"){closeBlogMenu();closeThemePanel();closeSoundPanel();closeSearch();}};
   document.addEventListener("keydown",keydown);
-  return ()=>{navButton?.removeEventListener("click",toggleTheme);soundButton?.removeEventListener("click",toggleSound);burger?.removeEventListener("click",toggleMobile);blogMenu?.removeEventListener("click",toggleBlogMenu);searchButton?.removeEventListener("click",openSearch);if(searchButton){if(searchButtonLabel===null)searchButton.removeAttribute("aria-label");else searchButton.setAttribute("aria-label",searchButtonLabel);}if(searchButtonPlaceholder&&searchButtonPlaceholderText!==null)searchButtonPlaceholder.textContent=searchButtonPlaceholderText;document.removeEventListener("keydown",keydown);document.removeEventListener("click",clickTone);document.removeEventListener("pointerdown",closePanelsOnOutsidePointer);document.removeEventListener("visibilitychange",syncOrbitPlayback);if(resumeMusic)document.removeEventListener("pointerdown",resumeMusic);window.removeEventListener("beforeunload",saveMusicProgress);audio.removeEventListener("timeupdate",saveMusicProgress);audio.removeEventListener("playing",markMusicPlaying);audio.removeEventListener("pause",markMusicPaused);saveMusicProgress();audio.pause();star?.querySelector("video")?.pause();void audioContext?.close();closeThemePanel();closeSoundPanel();closeSearch();mobile?.remove();if(!existingAdminLink)adminLink.remove();if(createdStar)star?.remove();disposeGalaxy();};
+  return ()=>{navButton?.removeEventListener("click",toggleTheme);soundButton?.removeEventListener("click",toggleSound);burger?.removeEventListener("click",toggleMobile);blogMenu?.removeEventListener("click",toggleBlogMenu);searchButton?.removeEventListener("click",openSearch);if(searchButton){if(searchButtonLabel===null)searchButton.removeAttribute("aria-label");else searchButton.setAttribute("aria-label",searchButtonLabel);}if(searchButtonPlaceholder&&searchButtonPlaceholderText!==null)searchButtonPlaceholder.textContent=searchButtonPlaceholderText;document.removeEventListener("keydown",keydown);document.removeEventListener("click",clickTone);document.removeEventListener("pointerdown",closePanelsOnOutsidePointer,true);document.removeEventListener("visibilitychange",syncOrbitPlayback);window.removeEventListener("beforeunload",saveMusicProgress);audio.removeEventListener("timeupdate",saveMusicProgress);saveMusicProgress();backgroundMusic.dispose();orbitPlayback?.dispose();void audioContext?.close();closeBlogMenu();blogPanelTitle.remove();closeThemePanel();closeSoundPanel();closeSearch();mobile?.remove();if(!existingAdminLink)adminLink.remove();if(createdStar)star?.remove();disposeGalaxy();};
 }
