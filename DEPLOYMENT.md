@@ -14,7 +14,21 @@
 ssh ubuntu@129.211.11.127
 git clone -b codex/fullstack https://github.com/dingzhencoding/personal-blog-template.git /home/ubuntu/noova-blog
 cd /home/ubuntu/noova-blog
+```
 
+如果服务器直连 GitHub 克隆/拉取卡住，临时改用镜像（克隆后 origin 仍设回 GitHub 官方地址）：
+
+```sh
+git clone --depth 1 -b codex/fullstack https://ghfast.top/https://github.com/dingzhencoding/personal-blog-template.git /home/ubuntu/noova-blog
+cd /home/ubuntu/noova-blog
+git remote set-url origin https://github.com/dingzhencoding/personal-blog-template.git
+# 以后 pull 卡住时：
+git -c url."https://ghfast.top/https://github.com/".insteadOf="https://github.com/" pull --ff-only
+```
+
+继续首次部署：
+
+```sh
 cp .env.example .env
 # 填写 .env：数据库密码、管理员密码、会话密钥（至少 32 位随机字符）
 openssl rand -base64 24   # 可用于生成密码/密钥
