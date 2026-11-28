@@ -20,7 +20,12 @@ export const homeBackgroundVideo = {
   poster: "/media/starlight-orbit-poster-v3.webp",
 };
 
-/** Standalone bootstrap: start media immediately without gating page features on window.load. */
+/**
+ * Standalone bootstrap: start downloading immediately, but start playback only
+ * once the page has settled and enough of the clip is buffered. The 60 fps
+ * orbit video is expensive to decode, so starting it while the document is
+ * still hydrating is what made the opening background stutter before the video.
+ */
 export function bootstrapHomeBackground(
   src: string, poster: string, allowed: (browser: Window) => boolean, attributes: Record<string, string>,
 ) {
@@ -38,11 +43,57 @@ export function bootstrapHomeBackground(
   video.poster = poster;
   video.src = src;
   layer.append(video);
-  void video.play().then(() => {
-    if (document.hidden || document.documentElement.dataset.docTheme !== "starry") video.pause();
-  }).catch((error: unknown) => {
-    if (error instanceof DOMException && error.name === "NotAllowedError") video.dataset.autoplayBlocked = "true";
-  });
+
+  let settled = false;
+  let started = false;
+  let pending = false;
+  let timer = 0;
+  const wakeEvents = ["progress", "loadedmetadata", "loadeddata", "canplay"];
+  const bufferedAhead = () => {
+    let ahead = 0;
+    for (let i = 0; i < video.buffered.length; i++) {
+      if (video.buffered.start(i) <= video.currentTime + .05) {
+        ahead = Math.max(ahead, video.buffered.end(i) - video.currentTime);
+      }
+    }
+    return ahead;
+  };
+  const stopPolling = () => {
+    if (timer) { window.clearInterval(timer); timer = 0; }
+    for (const type of wakeEvents) video.removeEventListener(type, attempt);
+  };
+  const attempt = () => {
+    if (started || pending || !settled) return;
+    if (document.hidden || document.documentElement.dataset.docTheme !== "starry") return;
+    if (!video.paused) { started = true; stopPolling(); return; }
+    const remaining = Number.isFinite(video.duration) ? video.duration - video.currentTime : .6;
+    const required = Math.min(.6, Math.max(0, remaining));
+    if (video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA || bufferedAhead() < required - .05) return;
+    pending = true;
+    void video.play().then(() => {
+      if (document.hidden || document.documentElement.dataset.docTheme !== "starry") video.pause();
+      started = true;
+      stopPolling();
+    }).catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "NotAllowedError") {
+        video.dataset.autoplayBlocked = "true";
+        stopPolling();
+      }
+    }).finally(() => { pending = false; });
+  };
+  const settle = () => {
+    settled = true;
+    timer = window.setInterval(attempt, 300);
+    for (const type of wakeEvents) video.addEventListener(type, attempt);
+    attempt();
+  };
+  // Two frames after load give hydration and the first paint time to finish,
+  // then the clip takes over from the poster without competing with them.
+  if (document.readyState === "complete") {
+    requestAnimationFrame(() => requestAnimationFrame(settle));
+  } else {
+    window.addEventListener("load", () => requestAnimationFrame(() => requestAnimationFrame(settle)), { once: true });
+  }
 }
 
 /** Buffer before starting/resuming instead of displaying a stop-start background. */
