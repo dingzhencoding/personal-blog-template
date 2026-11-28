@@ -16,9 +16,10 @@ export const inlineVideoAttributes = {
 };
 
 export const homeBackgroundVideo = {
-  // 1024px / 30 fps transcode of the original 1596x1162 / 60 fps clip. It is
-  // dimmed and covered by gradients, so the softer encode is invisible, while
-  // decoding costs a fraction of the original and no longer stalls weak GPUs.
+  // ~520 kbps transcode of the original 1596x1162 / 60 fps clip. The server's
+  // uplink is only a few Mbps, so a heavier file streamed slower than it played
+  // and the background stalled. Dimmed and covered by gradients, the softer
+  // encode is invisible and decodes cheaply on weak GPUs.
   src: "/media/starlight-orbit-lite.mp4",
   poster: "/media/starlight-orbit-poster-v3.webp",
 };
