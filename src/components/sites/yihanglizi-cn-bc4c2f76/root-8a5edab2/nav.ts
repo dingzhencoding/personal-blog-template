@@ -99,7 +99,7 @@ function paintGalaxy(container: HTMLElement) {
     if(go)go.href=doc.href;
   };
   let recentDocsCancelled=false;
-  void fetch("/api/search",{cache:"force-cache"}).then(response=>response.ok?response.json():null).then((payload:{entries?:Array<{type?:string;slug?:string;title?:string}>}|null)=>{
+  void fetch("/api/search/",{cache:"force-cache"}).then(response=>response.ok?response.json():null).then((payload:{entries?:Array<{type?:string;slug?:string;title?:string}>}|null)=>{
     if(recentDocsCancelled||!Array.isArray(payload?.entries))return;
     recentDocs=payload.entries.filter(entry=>entry.type==="article"&&entry.slug&&entry.title).slice(0,7).map(entry=>({title:entry.title!,href:`/moments/tech/${entry.slug}/`}));
     fillDipperDoc(activeDipper);
@@ -545,7 +545,7 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
     const request=++searchRequest;
     try{
       if(!searchIndexCache){
-        const response=await fetch("/api/search",{cache:"force-cache"});
+        const response=await fetch("/api/search/",{cache:"force-cache"});
         if(!response.ok)throw new Error("article search unavailable");
         const payload=await response.json();
         searchIndexCache=(Array.isArray(payload?.entries)?payload.entries:[])

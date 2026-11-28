@@ -121,7 +121,7 @@ export default function ContentEditor() {
     async function start() {
       let authenticated = false;
       try {
-        const session = await api<SessionResult>("/api/admin/session");
+        const session = await api<SessionResult>("/api/admin/session/");
         if (!active) return;
         setConfigured(session.configured);
         if (!session.authenticated) { setPhase("login"); return; }
@@ -145,7 +145,7 @@ export default function ContentEditor() {
   }, []);
 
   async function loadEntries(nextType: EntryType): Promise<ContentEntry[]> {
-    const result = await api<EntriesResult>(`/api/entries?type=${nextType}&all=1`);
+    const result = await api<EntriesResult>(`/api/entries/?type=${nextType}&all=1`);
     setEntries(result.entries);
     return result.entries;
   }
@@ -205,7 +205,7 @@ export default function ContentEditor() {
     if (busy || !password) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await api<{ authenticated: boolean }>("/api/admin/session", {
+      await api<{ authenticated: boolean }>("/api/admin/session/", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
       });
       setPassword("");
@@ -247,7 +247,7 @@ export default function ContentEditor() {
         imageUrls: type === "moment" ? form.imageUrls : [],
         publishedAt: `${date}T12:00:00+08:00`,
       };
-      const result = await api<EntryResult>(currentId === null ? "/api/entries" : `/api/entries/${currentId}`, {
+      const result = await api<EntryResult>(currentId === null ? "/api/entries/" : `/api/entries/${currentId}/`, {
         method: currentId === null ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
@@ -264,7 +264,7 @@ export default function ContentEditor() {
     if (!window.confirm(`确定删除《${form.title || form.slug}》吗？删除后无法恢复。`)) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await api<{ deleted: boolean }>(`/api/entries/${currentId}`, { method: "DELETE" });
+      await api<{ deleted: boolean }>(`/api/entries/${currentId}/`, { method: "DELETE" });
       resetForm();
       updateUrl(type, null);
       await loadEntries(type);
@@ -294,7 +294,7 @@ export default function ContentEditor() {
       if (bytes.length > MAX_IMAGE_BYTES) throw new Error("图片处理后仍超过 5MB，请换一张更小的图片。");
       const data = new FormData();
       data.append("file", new Blob([bytes as BlobPart], { type: mime }), file.name || "upload");
-      const result = await api<UploadResult>("/api/media", { method: "POST", body: data });
+      const result = await api<UploadResult>("/api/media/", { method: "POST", body: data });
       if (type === "article") {
         const safeName = file.name.replace(/[\[\]\n\r]/g, " ") || "图片";
         const before = form.bodyMd.slice(0, start);
@@ -321,7 +321,7 @@ export default function ContentEditor() {
   async function logout(): Promise<void> {
     setBusy(true); setError("");
     try {
-      await api<{ authenticated: boolean }>("/api/admin/session", { method: "DELETE" });
+      await api<{ authenticated: boolean }>("/api/admin/session/", { method: "DELETE" });
       setEntries([]); resetForm(); setPhase("login");
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }

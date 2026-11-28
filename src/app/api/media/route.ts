@@ -35,6 +35,6 @@ export async function POST(request: NextRequest) {
   const id = randomUUID();
   try {
     await insertMedia(id, file.name.slice(0, 255), mime, bytes);
-    return NextResponse.json({ id, url: `/api/media/${id}`, name: file.name, size: bytes.length }, { status: 201 });
+    return NextResponse.json({ id, url: `/api/media/${id}/`, name: file.name, size: bytes.length }, { status: 201 });
   } catch (error) { return apiError(error); }
 }
