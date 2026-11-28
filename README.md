@@ -39,12 +39,14 @@ npm start          # http://127.0.0.1:3000
 - 上传的图片压缩为 WebP（GIF 保留动画）后存入数据库（`media` 表），通过 `/api/media/<id>` 访问；正文里的 Markdown 图片引用会自动插入。
 - 草稿不会出现在网站和搜索中。
 - 文章地址为 `/moments/tech/<slug>/`；最新的 7 篇技术文章会挂在首页「近期星历」的北斗七星上。
+- 「简历」标签页可上传 / 替换 / 删除 PDF（不超过 20 MB），同样存进数据库，上传后立即生效。
+- 页头「改密码」可在线修改管理密码（scrypt 哈希存数据库，立即生效，无需重启）；`.env` 里的 `BLOG_ADMIN_PASSWORD` 只在数据库还没有自定义密码时作为初始密码。
 
 `content/articles`、`content/life` 下的 Markdown 仅作导入来源，`_example.md` 是模板（`draft: true`）。需要把 Markdown 批量导入数据库时运行 `npm run import-content`（服务器上用 `docker compose exec app node scripts/import-content.mjs`），按类型和 slug 覆盖更新。
 
 ## 简历
 
-简历页 `/resume/` 只读取 `content/resume/resume.pdf`：有 PDF 时提供在线预览和「下载 PDF」；没有 PDF 时显示「简历整理中」。更新简历时把 PDF 放进 `content/resume/` 并重新部署；构建时 `scripts/prepare-resume.mjs` 会把 PDF 发布到 `/files/resume.pdf`。
+简历页 `/resume/` 读取数据库中的 PDF：有 PDF 时提供在线预览、「下载 PDF」和新窗口查看；没有 PDF 时显示「简历整理中」。在 `/write/` 的「简历」标签页上传或替换即可，立即生效。PDF 通过 `/api/resume/` 提供，pdf.js 查看器由 `scripts/prepare-resume.mjs` 在构建时发布到 `/vendor/pdfjs/`（只在访问者滚动到简历附近时加载）。
 
 ## 搜索
 

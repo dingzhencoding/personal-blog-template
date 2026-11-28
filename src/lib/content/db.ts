@@ -141,3 +141,30 @@ export async function getMedia(id: string): Promise<MediaRow | null> {
   const [rows] = await getPool().query<MediaRow[]>("SELECT id,name,mime,size_bytes,bytes FROM media WHERE id=? LIMIT 1", [id]);
   return rows[0] || null;
 }
+
+export async function deleteMedia(id: string): Promise<void> {
+  await getPool().execute("DELETE FROM media WHERE id=?", [id]);
+}
+
+interface SettingRow extends RowDataPacket { value_json: unknown }
+
+export async function getSetting<T>(name: string): Promise<T | null> {
+  const [rows] = await getPool().query<SettingRow[]>("SELECT value_json FROM settings WHERE name=? LIMIT 1", [name]);
+  const raw = rows[0]?.value_json;
+  if (raw == null) return null;
+  if (typeof raw === "string") {
+    try { return JSON.parse(raw) as T; } catch { return null; }
+  }
+  return raw as T;
+}
+
+export async function putSetting(name: string, value: unknown): Promise<void> {
+  await getPool().execute(
+    "INSERT INTO settings (name,value_json) VALUES (?,?) ON DUPLICATE KEY UPDATE value_json=VALUES(value_json)",
+    [name, JSON.stringify(value)],
+  );
+}
+
+export async function deleteSetting(name: string): Promise<void> {
+  await getPool().execute("DELETE FROM settings WHERE name=?", [name]);
+}

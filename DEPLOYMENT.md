@@ -38,7 +38,16 @@ docker compose -f compose.yaml -f compose.caddy.yaml ps
 docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=80 app
 ```
 
-`.env` 里的 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`BLOG_ADMIN_PASSWORD`、`BLOG_SESSION_SECRET` 必须全部替换，`.env` 不入 Git。管理密码就是 `/write/` 的登录密码；修改时更新 `.env` 后重启 app 容器即可：
+`.env` 里的 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`BLOG_ADMIN_PASSWORD`、`BLOG_SESSION_SECRET` 必须全部替换，`.env` 不入 Git。`BLOG_ADMIN_PASSWORD` 是初始管理密码，首次部署后建议登录 `/write/` 点「改密码」改成自己的密码（存在数据库里，立即生效）；数据库里有自定义密码后，`.env` 里的值只在数据库不可用时兜底。如需改回环境变量方式，先删掉 `settings` 表中 `admin_password_hash` 这一行。
+
+`settings` 表（简历指针、管理密码哈希）由 `db/schema.sql` 在首次建库时创建。对已经在运行的数据库，升级后执行一次迁移：
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
+  'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" blog' < db/migrations/002-settings.sql
+```
+
+修改 `.env` 中的其他配置后重启 app 容器即可：
 
 ```sh
 docker compose -f compose.yaml -f compose.caddy.yaml up -d app

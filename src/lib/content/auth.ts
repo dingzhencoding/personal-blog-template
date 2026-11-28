@@ -1,16 +1,28 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import type { NextRequest } from "next/server";
+import { getSetting, putSetting } from "./db";
 
 export const SESSION_COOKIE = "personal_blog_admin";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
+const PASSWORD_SETTING = "admin_password_hash";
+const scryptAsync = promisify(scrypt) as (password: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 
 function configuredSecret(): string | null {
   const secret = process.env.BLOG_SESSION_SECRET;
   return secret && secret.length >= 32 ? secret : null;
 }
 
-export function adminConfigured(): boolean {
-  return Boolean(process.env.BLOG_ADMIN_PASSWORD && configuredSecret());
+function envPassword(): string | null {
+  return process.env.BLOG_ADMIN_PASSWORD || null;
+}
+
+export async function adminConfigured(): Promise<boolean> {
+  if (!configuredSecret()) return false;
+  if (envPassword()) return true;
+  try {
+    return Boolean((await getSetting<{ hash?: string }>(PASSWORD_SETTING))?.hash);
+  } catch { return false; }
 }
 
 function equalSecret(a: string, b: string): boolean {
@@ -19,8 +31,29 @@ function equalSecret(a: string, b: string): boolean {
   return timingSafeEqual(left, right);
 }
 
-export function validAdminPassword(password: string): boolean {
-  return adminConfigured() && equalSecret(password, process.env.BLOG_ADMIN_PASSWORD!);
+async function verifyStoredPassword(password: string, stored: string): Promise<boolean> {
+  const [scheme, saltHex, hashHex] = stored.split("$");
+  if (scheme !== "scrypt" || !saltHex || !hashHex) return false;
+  const expected = Buffer.from(hashHex, "hex");
+  if (expected.length !== 32) return false;
+  const actual = await scryptAsync(password, Buffer.from(saltHex, "hex"), expected.length);
+  return timingSafeEqual(actual, expected);
+}
+
+/** Prefers the hash changed in /write; falls back to the environment password. */
+export async function verifyAdminPassword(password: string): Promise<boolean> {
+  try {
+    const stored = await getSetting<{ hash?: string }>(PASSWORD_SETTING);
+    if (stored?.hash) return verifyStoredPassword(password, stored.hash);
+  } catch { /* database unreachable: the environment password still works */ }
+  const fallback = envPassword();
+  return Boolean(fallback) && equalSecret(password, fallback!);
+}
+
+export async function storeAdminPassword(password: string): Promise<void> {
+  const salt = randomBytes(16);
+  const key = await scryptAsync(password, salt, 32);
+  await putSetting(PASSWORD_SETTING, { hash: `scrypt$${salt.toString("hex")}$${key.toString("hex")}` });
 }
 
 function signature(expires: string): string {
@@ -33,7 +66,7 @@ export function createSession(): string {
 }
 
 export function isAdmin(request: NextRequest): boolean {
-  if (!adminConfigured()) return false;
+  if (!configuredSecret()) return false;
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return false;
   const [expires, supplied] = token.split(".");

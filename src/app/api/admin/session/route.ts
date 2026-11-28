@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminConfigured, cookieOptions, createSession, isAdmin, sameOrigin, SESSION_COOKIE, validAdminPassword } from "@/lib/content/auth";
+import { adminConfigured, cookieOptions, createSession, isAdmin, sameOrigin, SESSION_COOKIE, verifyAdminPassword } from "@/lib/content/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,12 +7,12 @@ export const dynamic = "force-dynamic";
 const attempts = new Map<string, { count: number; until: number }>();
 
 export async function GET(request: NextRequest) {
-  return NextResponse.json({ authenticated: isAdmin(request), configured: adminConfigured() }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ authenticated: isAdmin(request), configured: await adminConfigured() }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "请求来源无效。" }, { status: 403 });
-  if (!adminConfigured()) return NextResponse.json({ error: "请先配置管理员密码和会话密钥。" }, { status: 503 });
+  if (!(await adminConfigured())) return NextResponse.json({ error: "请先配置管理员密码和会话密钥。" }, { status: 503 });
   const key = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const now = Date.now();
   const state = attempts.get(key);
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json() as { password?: unknown };
     password = typeof body.password === "string" ? body.password.slice(0, 256) : "";
   } catch { return NextResponse.json({ error: "请求格式无效。" }, { status: 400 }); }
-  if (!validAdminPassword(password)) {
+  if (!(await verifyAdminPassword(password))) {
     attempts.set(key, { count: (state && state.until > now ? state.count : 0) + 1, until: now + 10 * 60_000 });
     return NextResponse.json({ error: "密码不正确。" }, { status: 401 });
   }
