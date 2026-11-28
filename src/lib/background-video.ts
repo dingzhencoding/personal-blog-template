@@ -16,7 +16,10 @@ export const inlineVideoAttributes = {
 };
 
 export const homeBackgroundVideo = {
-  src: "/media/starlight-orbit-original.mp4",
+  // 1024px / 30 fps transcode of the original 1596x1162 / 60 fps clip. It is
+  // dimmed and covered by gradients, so the softer encode is invisible, while
+  // decoding costs a fraction of the original and no longer stalls weak GPUs.
+  src: "/media/starlight-orbit-lite.mp4",
   poster: "/media/starlight-orbit-poster-v3.webp",
 };
 
