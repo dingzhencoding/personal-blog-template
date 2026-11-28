@@ -253,7 +253,8 @@ export function enhanceBackground(root: HTMLElement): () => void {
 
   const markScrolling = () => { scrollHoldUntil = performance.now() + 180; };
 
-  // The home hides its doc-bg under the starry theme, so nothing needs painting there.
+  // Pages only paint the visible backdrop (e.g. the home hides .home-doc-bg
+  // outside the starry theme).
   const docBgHidden = () => !canvas.parentElement || getComputedStyle(canvas.parentElement).display === "none";
 
   const sync = () => {

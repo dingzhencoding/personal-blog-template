@@ -86,12 +86,11 @@ export default function ClientEnhancements() {
     };
     const app = document.querySelector<HTMLElement>("#app");
     let disposeBg: (() => void) | null = null;
-    // The shared fixed code-rain backdrop is only drawn for the cyber theme;
-    // the starry home has its own background layers.
+    // The home shares the fixed backdrop with every other page: twinkling
+    // stars under the orbit video in starry, code rain behind the wasteland in
+    // cyber. enhanceBackground switches the painting by data-doc-theme.
     const syncBackground = () => {
-      if (document.documentElement.dataset.docTheme === "cyber") {
-        if (!disposeBg && app) disposeBg = enhanceBackground(app);
-      } else if (disposeBg) { disposeBg(); disposeBg = null; }
+      if (!disposeBg && app) disposeBg = enhanceBackground(app);
     };
     const syncTheme = () => {
       if (document.documentElement.dataset.docTheme === "cyber") startCyber();
