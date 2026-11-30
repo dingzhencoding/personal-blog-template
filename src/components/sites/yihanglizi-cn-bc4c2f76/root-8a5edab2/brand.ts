@@ -18,7 +18,7 @@ type BrandState =
 
 const slot = (text: string, morph = false, opacity = 1): Slot => ({ text, morph, opacity, scrambling: false, scrambleChar: "" });
 
-const BASE = [slot("老"), slot("葛"), slot("博"), slot("客", true)];
+const BASE = [slot("日"), slot("常"), slot("记"), slot("录", true)];
 const MID = [slot("个"), slot("人"), slot("博"), slot("客", true)];
 const SHORT = [slot("B"), slot("L"), slot("O"), slot("G", true)];
 
