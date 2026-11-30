@@ -16,11 +16,11 @@ export const inlineVideoAttributes = {
 };
 
 export const homeBackgroundVideo = {
-  // Original 1596x1162 / 60 fps master (35.6 MB, ~10 Mbps). It is the sharpest
-  // version and is what the owner wants, so it streams from the server as-is;
-  // the first uncached load buffers on the few-Mbps uplink, later loads replay
-  // from the browser cache. The ?v= query busts old media caches.
-  src: "/media/starlight-orbit-original.mp4?v=4",
+  // 1280px / 30 fps / ~1.3 Mbps compromise between the original master and the
+  // uplink: about half the measured bandwidth, visibly sharper than the
+  // earlier 950 kbps encode, and never has to buffer. The original 35.6 MB
+  // master stays in Git history. The ?v= query busts old media caches.
+  src: "/media/starlight-orbit-lite.mp4?v=5",
   poster: "/media/starlight-orbit-poster-v3.webp",
 };
 
