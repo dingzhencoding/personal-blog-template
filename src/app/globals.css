@@ -101,8 +101,8 @@ html[data-doc-theme=cyber] body{background:#080705;background-image:linear-gradi
 /* The cyber home shares the fixed code-rain backdrop with the inner pages,
    so its own surface turns translucent and the rain reads through it. */
 html[data-doc-theme=cyber] .wasteland{background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(210,105,30,.1),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(139,58,14,.14),transparent 70%),rgba(10,8,5,.35)}
-/* 首页沿用其他页面的星空画布，垫在轨道视频下面（视频为半透明叠加）。 */
-html[data-doc-theme=starry] .home-doc-bg{display:block;z-index:-2}
+/* 首页与其他页面共用同一块星空画布背景。 */
+html[data-doc-theme=starry] .home-doc-bg{display:block}
 html[data-doc-theme=starry] body{background:#05060e}
 html[data-doc-theme=cyber] .doc-bg{background:radial-gradient(circle at 75% 10%,rgba(255,102,20,.13),transparent 27%),radial-gradient(circle at 12% 22%,rgba(255,196,52,.1),transparent 28%),#080705!important}
 html[data-doc-theme=starry] .doc-bg{background:#05060e!important}
@@ -141,12 +141,8 @@ html[data-doc-theme] .clone-search-foot{border-color:var(--clone-border);color:v
 /* The captured footer placeholder is not part of the user's template content. */
 .VPFooter{display:none!important}
 
-/* 星空极光首页：用户提供的星际轨道视频作为整页的沉浸式底图。 */
+/* 星空极光首页：背景与其他页面一致（星空画布 + 星云 + 扫描线），不再使用视频。 */
 html[data-doc-theme=starry] .slh{position:relative;isolation:isolate;background:transparent!important}
-html[data-doc-theme=starry] .slh-video-layer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:transparent}
-html[data-doc-theme=starry] .slh-video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;opacity:.82;filter:saturate(1.02) contrast(1.03) brightness(.9);transform:translateZ(0);backface-visibility:hidden}
-html[data-doc-theme=starry] .slh-video-layer:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,6,22,.34),rgba(5,9,29,.18) 42%,rgba(4,8,25,.44)),radial-gradient(ellipse at 50% 30%,transparent 0%,rgba(5,8,28,.18) 84%)}
-@media (prefers-reduced-motion:reduce){html[data-doc-theme=starry] video.slh-video{display:none}}
 .quest-grid[data-v-fcc15a3a]>.quest-card:last-of-type:nth-of-type(odd){grid-column:1/-1}
 
 /* One wide content measure for both home themes and document routes. */

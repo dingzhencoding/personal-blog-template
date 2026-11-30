@@ -15,50 +15,6 @@ export const inlineVideoAttributes = {
   "x5-playsinline": "",
 };
 
-export const homeBackgroundVideo = {
-  // 1280px / 30 fps / ~1.3 Mbps compromise between the original master and the
-  // uplink: about half the measured bandwidth, visibly sharper than the
-  // earlier 950 kbps encode, and never has to buffer. The original 35.6 MB
-  // master stays in Git history. The ?v= query busts old media caches.
-  src: "/media/starlight-orbit-lite.mp4?v=5",
-  poster: "/media/starlight-orbit-poster-v3.webp",
-};
-
-/**
- * Standalone bootstrap: start the muted loop right away so playback can never
- * wait on a deferred media preload and leave the poster as a still frame. The
- * poster stays visible until the first frames arrive; the lightweight clip
- * decodes cheaply enough that starting during hydration no longer stutters.
- */
-export function bootstrapHomeBackground(
-  src: string, poster: string, allowed: (browser: Window) => boolean, attributes: Record<string, string>,
-) {
-  if (!allowed(window) || document.hidden || document.documentElement.dataset.docTheme !== "starry") return;
-  const layer = document.querySelector(".slh-video-layer");
-  if (!layer || layer.querySelector("video")) return;
-  const video = document.createElement("video");
-  video.className = "slh-video";
-  video.muted = video.defaultMuted = true;
-  video.loop = video.playsInline = true;
-  video.preload = "auto";
-  video.disablePictureInPicture = video.disableRemotePlayback = true;
-  video.setAttribute("aria-hidden", "true");
-  for (const [name, value] of Object.entries(attributes)) video.setAttribute(name, value);
-  video.poster = poster;
-  video.src = src;
-  layer.append(video);
-  // The SSR layer ships a poster <img>; drop it once the video presents its
-  // first frame so the two translucent images never stack permanently.
-  const dropPoster = () => { layer.querySelector("img.slh-video-poster")?.remove(); };
-  video.addEventListener("playing", dropPoster, { once: true });
-  if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(dropPoster);
-  void video.play().then(() => {
-    if (document.hidden || document.documentElement.dataset.docTheme !== "starry") video.pause();
-  }).catch((error: unknown) => {
-    if (error instanceof DOMException && error.name === "NotAllowedError") video.dataset.autoplayBlocked = "true";
-  });
-}
-
 /** Buffer before starting/resuming instead of displaying a stop-start background. */
 export function manageBackgroundVideo(video: HTMLVideoElement, isActive = () => true) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
