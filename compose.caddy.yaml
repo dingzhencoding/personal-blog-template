@@ -1,7 +1,7 @@
 name: noova-blog
 
 services:
-  app:
+  blog:
     networks:
       default:
       proxy:

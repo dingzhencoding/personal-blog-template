@@ -4,7 +4,8 @@
 
 - 域名：`https://blog.noova.cloud`
 - 服务器目录：`/home/ubuntu/noova-blog`
-- Compose 项目名：`noova-blog`（容器 `noova-blog-app-1`、`noova-blog-db-1`）
+- Compose 项目名：`noova-blog`（容器 `noova-blog-blog-1`、`noova-blog-db-1`）
+- 服务名必须叫 `blog` 而不是 `app`：博客与 CRM 共用 `pi-native-crm_internal` 网络，若两边服务名都叫 `app`，Docker DNS 会让 Caddy 的 `app:3000` 随机转发到博客容器，`noova.cloud` 就会间歇变成博客。Caddy 只通过唯一的 `blog-app` 别名访问博客。
 - 数据卷：`noova-blog_mysql_data`（在 `/home/ubuntu/noova-blog` 下执行 compose 命令）
 - 开发与部署分支：`codex/fullstack`（`codex/static` 保持静态版不变）
 
@@ -33,9 +34,9 @@ cp .env.example .env
 # 填写 .env：数据库密码、管理员密码、会话密钥（至少 32 位随机字符）
 openssl rand -base64 24   # 可用于生成密码/密钥
 
-docker compose -f compose.yaml -f compose.caddy.yaml up -d --build
+docker compose -f compose.yaml -f compose.caddy.yaml up -d --build --remove-orphans
 docker compose -f compose.yaml -f compose.caddy.yaml ps
-docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=80 app
+docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=80 blog
 ```
 
 `.env` 里的 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`BLOG_ADMIN_PASSWORD`、`BLOG_SESSION_SECRET` 必须全部替换，`.env` 不入 Git。`BLOG_ADMIN_PASSWORD` 是初始管理密码，首次部署后建议登录 `/write/` 点「改密码」改成自己的密码（存在数据库里，立即生效）；数据库里有自定义密码后，`.env` 里的值只在数据库不可用时兜底。如需改回环境变量方式，先删掉 `settings` 表中 `admin_password_hash` 这一行。
@@ -50,7 +51,7 @@ docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
 修改 `.env` 中的其他配置后重启 app 容器即可：
 
 ```sh
-docker compose -f compose.yaml -f compose.caddy.yaml up -d app
+docker compose -f compose.yaml -f compose.caddy.yaml up -d blog
 ```
 
 ## 接入共享 Caddy
@@ -86,7 +87,7 @@ git add <相关文件> && git commit && git push origin codex/fullstack
 ```sh
 cd /home/ubuntu/noova-blog
 git pull --ff-only
-docker compose -f compose.yaml -f compose.caddy.yaml up -d --build
+docker compose -f compose.yaml -f compose.caddy.yaml up -d --build --remove-orphans
 ```
 
 内容（文章、生活记录、图片）不需要重新部署，直接在 `/write/` 编辑发布，立即生效。若要把 `content/*.md` 里的既有 Markdown 导入数据库（可重复执行，按类型和 slug 覆盖更新）：
@@ -117,7 +118,7 @@ docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
 
 ```sh
 docker compose -f compose.yaml -f compose.caddy.yaml ps
-docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=100 app
+docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=100 blog
 docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=100 db
 docker exec pi-native-crm-caddy-1 caddy validate --config /etc/caddy/Caddyfile
 curl -I http://127.0.0.1:4173/            # 应用直连（绕过 Caddy）

@@ -20,7 +20,7 @@ services:
       timeout: 5s
       retries: 20
 
-  app:
+  blog:
     build: .
     restart: unless-stopped
     ports:
