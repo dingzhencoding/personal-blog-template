@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { NextRequest } from "next/server";
-import { getSetting, putSetting } from "./db";
+import { databaseConfigured, getSetting, putSetting } from "./db";
 
 export const SESSION_COOKIE = "personal_blog_admin";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
@@ -56,22 +56,43 @@ export async function storeAdminPassword(password: string): Promise<void> {
   await putSetting(PASSWORD_SETTING, { hash: `scrypt$${salt.toString("hex")}$${key.toString("hex")}` });
 }
 
-function signature(expires: string): string {
-  return createHmac("sha256", configuredSecret()!).update(expires).digest("hex");
+async function activePasswordTag(): Promise<string> {
+  try {
+    const stored = await getSetting<{ hash?: string }>(PASSWORD_SETTING);
+    if (stored?.hash) {
+      return createHash("sha256").update(`db:${stored.hash}`).digest("hex").slice(0, 16);
+    }
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    if (code !== "ER_NO_SUCH_TABLE" && databaseConfigured()) throw error;
+  }
+  const fallback = envPassword();
+  if (!fallback) throw new Error("Admin password is not configured.");
+  return createHash("sha256").update(`env:${fallback}`).digest("hex").slice(0, 16);
 }
 
-export function createSession(): string {
+function signature(expires: string, passwordTag: string): string {
+  return createHmac("sha256", configuredSecret()!).update(`${expires}.${passwordTag}`).digest("hex");
+}
+
+export async function createSession(): Promise<string> {
   const expires = String(Math.floor(Date.now() / 1000) + SESSION_SECONDS);
-  return `${expires}.${signature(expires)}`;
+  const tag = await activePasswordTag();
+  return `${expires}.${signature(expires, tag)}`;
 }
 
-export function isAdmin(request: NextRequest): boolean {
+export async function isAdmin(request: NextRequest): Promise<boolean> {
   if (!configuredSecret()) return false;
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return false;
   const [expires, supplied] = token.split(".");
   if (!expires || !supplied || !/^\d+$/.test(expires) || Number(expires) < Date.now() / 1000) return false;
-  return equalSecret(supplied, signature(expires));
+  try {
+    const tag = await activePasswordTag();
+    return equalSecret(supplied, signature(expires, tag));
+  } catch {
+    return false;
+  }
 }
 
 export function cookieOptions() {

@@ -42,7 +42,7 @@ npm start          # http://127.0.0.1:3000
 - 「简历」标签页可上传 / 替换 / 删除 PDF（不超过 20 MB），同样存进数据库，上传后立即生效。
 - 页头「改密码」可在线修改管理密码（scrypt 哈希存数据库，立即生效，无需重启）；`.env` 里的 `BLOG_ADMIN_PASSWORD` 只在数据库还没有自定义密码时作为初始密码。
 
-`content/articles`、`content/life` 下的 Markdown 仅作导入来源，`_example.md` 是模板（`draft: true`）。需要把 Markdown 批量导入数据库时运行 `npm run import-content`（服务器上用 `docker compose exec app node scripts/import-content.mjs`），按类型和 slug 覆盖更新。
+`content/articles`、`content/life` 下的 Markdown 仅作导入来源，`_example.md` 是模板（`draft: true`）。需要把 Markdown 批量导入数据库时运行 `npm run import-content`（服务器上用 `docker compose -f compose.yaml -f compose.caddy.yaml exec -T blog node scripts/import-content.mjs`），按类型和 slug 覆盖更新。
 
 ## 简历
 
@@ -54,7 +54,7 @@ npm start          # http://127.0.0.1:3000
 
 ## 构建说明
 
-- 文章、生活记录、搜索和 sitemap 均为请求时渲染（`force-dynamic`），其余页面（首页、关于、友链、工具箱、简历）在构建时预渲染。
+- 文章、生活记录、简历、搜索和 sitemap 均为请求时渲染（`force-dynamic`），其余页面（首页、关于、友链、工具箱）在构建时预渲染。
 - 主题样式由 `scripts/build-theme-css.mjs` 从 `src/styles/theme-source.css` 生成：去掉页面用不到的规则，并按页面拆分（`theme.*.generated.css`，不提交）。`npm run dev` 和 `npm run build` 会自动生成。
 - 首页和抓取页面的大段 HTML 通过 `RawHtml` 组件直接内联输出；站内链接都是整页跳转，请不要为这些页面改用 `next/link`。
 - 站点名称、描述和分享图集中在 `src/lib/site.ts`，修改一处即可全站生效。

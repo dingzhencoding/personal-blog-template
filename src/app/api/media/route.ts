@@ -19,7 +19,7 @@ function detectedMime(bytes: Buffer): string | null {
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "请求来源无效。" }, { status: 403 });
-  if (!isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (!(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   const length = Number(request.headers.get("content-length") || 0);
   if (length > MAX_IMAGE_BYTES + 100_000) return NextResponse.json({ error: "图片不能超过 5 MB。" }, { status: 413 });
   let file: File | null = null;

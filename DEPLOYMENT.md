@@ -48,7 +48,7 @@ docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
   'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" blog' < db/migrations/002-settings.sql
 ```
 
-修改 `.env` 中的其他配置后重启 app 容器即可：
+修改 `.env` 中的其他配置后重启 `blog` 容器即可：
 
 ```sh
 docker compose -f compose.yaml -f compose.caddy.yaml up -d blog
@@ -93,7 +93,14 @@ docker compose -f compose.yaml -f compose.caddy.yaml up -d --build --remove-orph
 内容（文章、生活记录、图片）不需要重新部署，直接在 `/write/` 编辑发布，立即生效。若要把 `content/*.md` 里的既有 Markdown 导入数据库（可重复执行，按类型和 slug 覆盖更新）：
 
 ```sh
-docker compose -f compose.yaml -f compose.caddy.yaml exec -T app node scripts/import-content.mjs
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T blog node scripts/import-content.mjs
+```
+
+长期删改文章或替换图片后，可先预览再清理数据库中未被任何文章（含草稿）和简历引用的孤儿媒体文件（默认仅扫描 24 小时前上传的记录）：
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T blog node scripts/cleanup-orphan-media.mjs
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T blog node scripts/cleanup-orphan-media.mjs --delete
 ```
 
 ## 备份

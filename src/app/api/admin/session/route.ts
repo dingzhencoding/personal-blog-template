@@ -5,9 +5,21 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const attempts = new Map<string, { count: number; until: number }>();
+const MAX_TRACKED_KEYS = 2000;
+
+function pruneAttempts(now: number): void {
+  for (const [k, state] of attempts) {
+    if (state.until <= now) attempts.delete(k);
+  }
+  while (attempts.size >= MAX_TRACKED_KEYS) {
+    const oldest = attempts.keys().next().value;
+    if (oldest === undefined) break;
+    attempts.delete(oldest);
+  }
+}
 
 export async function GET(request: NextRequest) {
-  return NextResponse.json({ authenticated: isAdmin(request), configured: await adminConfigured() }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ authenticated: await isAdmin(request), configured: await adminConfigured() }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: NextRequest) {
@@ -15,6 +27,7 @@ export async function POST(request: NextRequest) {
   if (!(await adminConfigured())) return NextResponse.json({ error: "请先配置管理员密码和会话密钥。" }, { status: 503 });
   const key = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const now = Date.now();
+  pruneAttempts(now);
   const state = attempts.get(key);
   if (state && state.until > now && state.count >= 8) return NextResponse.json({ error: "尝试过多，请稍后再试。" }, { status: 429 });
   let password = "";
@@ -28,7 +41,7 @@ export async function POST(request: NextRequest) {
   }
   attempts.delete(key);
   const response = NextResponse.json({ authenticated: true });
-  response.cookies.set(SESSION_COOKIE, createSession(), cookieOptions());
+  response.cookies.set(SESSION_COOKIE, await createSession(), cookieOptions());
   response.headers.set("Cache-Control", "no-store");
   return response;
 }

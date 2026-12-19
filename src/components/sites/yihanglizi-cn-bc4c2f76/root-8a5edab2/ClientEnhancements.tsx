@@ -9,10 +9,10 @@ import { enhanceNav } from "./nav";
 
 const scope = "data-v-fcc15a3a";
 const feedLines = [
-  ["> ", "whoami"], ["= ", "站点主人 :: 内容待填写"],
+  ["> ", "whoami"], ["= ", "爱学习的丁真 :: 个人博客"],
   ["> ", "cat ./notes.log"], ["= ", "技术学习记录 · 日常生活记录"],
-  ["> ", "echo $STATUS"], ["= ", '"等待第一篇内容。"'],
-  ["> ", "ls ./modules"], ["= ", "tech/  life/  friends/  tools/  about/"],
+  ["> ", "echo $MOTTO"], ["= ", '"依旧未来可期"'],
+  ["> ", "ls ./modules"], ["= ", "tech/  life/  resume/  friends/  tools/  about/"],
 ];
 
 function enhanceTerminal(root: HTMLElement) {

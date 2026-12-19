@@ -11,7 +11,7 @@ type Context = { params: Promise<{ id: string }> };
 const parseId = (id: string) => /^\d+$/.test(id) ? Number(id) : NaN;
 
 export async function GET(request: NextRequest, context: Context) {
-  if (!isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (!(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   const id = parseId((await context.params).id);
   if (!Number.isSafeInteger(id)) return NextResponse.json({ error: "记录编号无效。" }, { status: 400 });
   try {
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, context: Context) {
 
 export async function PATCH(request: NextRequest, context: Context) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "请求来源无效。" }, { status: 403 });
-  if (!isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (!(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   const id = parseId((await context.params).id);
   if (!Number.isSafeInteger(id)) return NextResponse.json({ error: "记录编号无效。" }, { status: 400 });
   try {
@@ -38,7 +38,7 @@ export async function PATCH(request: NextRequest, context: Context) {
 
 export async function DELETE(request: NextRequest, context: Context) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "请求来源无效。" }, { status: 403 });
-  if (!isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (!(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   const id = parseId((await context.params).id);
   if (!Number.isSafeInteger(id)) return NextResponse.json({ error: "记录编号无效。" }, { status: 400 });
   try {

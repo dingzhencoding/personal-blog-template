@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin, sameOrigin, storeAdminPassword, verifyAdminPassword } from "@/lib/content/auth";
+import { cookieOptions, createSession, isAdmin, sameOrigin, SESSION_COOKIE, storeAdminPassword, verifyAdminPassword } from "@/lib/content/auth";
 import { apiError } from "@/lib/content/responses";
 
 export const runtime = "nodejs";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "请求来源无效。" }, { status: 403 });
-  if (!isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (!(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   let currentPassword = "";
   let newPassword = "";
   try {
@@ -23,6 +23,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "当前密码不正确。" }, { status: 400 });
     }
     await storeAdminPassword(newPassword);
-    return NextResponse.json({ updated: true });
+    const response = NextResponse.json({ updated: true }, { headers: { "Cache-Control": "no-store" } });
+    // Rotate the caller's session cookie so this browser stays signed in while older sessions expire.
+    response.cookies.set(SESSION_COOKIE, await createSession(), cookieOptions());
+    return response;
   } catch (error) { return apiError(error); }
 }

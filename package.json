@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "import-content": "node scripts/import-content.mjs",
+    "cleanup-media": "node scripts/cleanup-orphan-media.mjs",
     "typecheck": "tsc --noEmit",
     "theme:css": "node scripts/build-theme-css.mjs"
   },

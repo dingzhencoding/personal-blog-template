@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get("type");
   if (type !== "article" && type !== "moment") return NextResponse.json({ error: "内容类型无效。" }, { status: 400 });
   const all = request.nextUrl.searchParams.get("all") === "1";
-  if (all && !isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (all && !(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   try {
     const entries = await listEntries(type as EntryType, all);
     return NextResponse.json({ entries }, { headers: { "Cache-Control": "no-store" } });
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "请求来源无效。" }, { status: 403 });
-  if (!isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (!(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   try {
     const input = parseEntryInput(await request.json());
     const entry = await createEntry(input);

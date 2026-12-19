@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "请求来源无效。" }, { status: 403 });
-  if (!isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (!(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   const length = Number(request.headers.get("content-length") || 0);
   if (length > MAX_PDF_BYTES + 200_000) return NextResponse.json({ error: "PDF 不能超过 20 MB。" }, { status: 413 });
   let file: File | null = null;
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "请求来源无效。" }, { status: 403 });
-  if (!isAdmin(request)) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  if (!(await isAdmin(request))) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
   try {
     const record = await getResumeRecord();
     await clearResumeRecord();
