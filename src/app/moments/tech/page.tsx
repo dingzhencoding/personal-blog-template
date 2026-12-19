@@ -4,7 +4,9 @@ import "@/app/globals.css";
 import { pageMetadata } from "@/lib/site";
 import ContentSiteShell from "@/components/content/ContentSiteShell";
 import TechArchive from "@/components/content/TechArchive";
-import { listEntries } from "@/lib/content/static";
+import { listEntries } from "@/lib/content/db";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   title: "技术学习记录",
@@ -12,9 +14,13 @@ export const metadata = pageMetadata({
   path: "/moments/tech/",
 });
 
-export default function TechPage() {
-  const entries = listEntries("article");
+export default async function TechPage() {
+  let entries: Awaited<ReturnType<typeof listEntries>> = [];
+  let failed = false;
+  try { entries = await listEntries("article"); } catch { failed = true; }
   return <ContentSiteShell path="/moments/tech/">
-    <TechArchive entries={entries} />
+    {failed
+      ? <p className="content-db-error" role="alert">内容暂时无法读取，请稍后再试。</p>
+      : <TechArchive entries={entries} />}
   </ContentSiteShell>;
 }

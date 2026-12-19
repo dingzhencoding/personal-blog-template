@@ -1,66 +1,134 @@
-# GitHub Pages 静态部署
+# 腾讯云服务器部署
 
-仓库：`dingzhencoding/personal-blog-template`（账号曾用名 `Java123456com`）。
-日常开发和内容提交分支：`codex/static`。静态版发布分支：`main`。原有前后端版本：`codex/fullstack`。
+博客以动态版运行在腾讯云服务器 `129.211.11.127` 上：Next.js 服务端渲染 + MySQL，文章、生活记录和上传的图片都存在数据库里，写作入口是 `/write/`。HTTPS 和反向代理复用服务器上 `pi-native-crm` 项目的 Caddy 容器。
 
-## 首次启用
+- 域名：`https://blog.noova.cloud`
+- 服务器目录：`/home/ubuntu/noova-blog`
+- Compose 项目名：`noova-blog`（容器 `noova-blog-blog-1`、`noova-blog-db-1`）
+- 服务名必须叫 `blog` 而不是 `app`：博客与 CRM 共用 `pi-native-crm_internal` 网络，若两边服务名都叫 `app`，Docker DNS 会让 Caddy 的 `app:3000` 随机转发到博客容器，`noova.cloud` 就会间歇变成博客。Caddy 只通过唯一的 `blog-app` 别名访问博客。
+- 数据卷：`noova-blog_mysql_data`（在 `/home/ubuntu/noova-blog` 下执行 compose 命令）
+- 开发与部署分支：`codex/fullstack`（`codex/static` 保持静态版不变）
 
-当前仓库已公开，并启用了通过 GitHub Actions 发布的 Pages。`blog.noova.cloud` 已通过账号级域名所有权验证。以下步骤用于检查配置或重新部署。
+## 首次部署
 
-1. 仓库 Settings → Pages → Build and deployment，将 Source 设为 GitHub Actions。
-2. Custom domain 填入 `blog.noova.cloud` 并保存。在 GitHub 账号 Settings → Pages 验证域名所有权，验证成功后保留对应 TXT 记录。
-3. DNSPod 删除 `blog` 当前指向腾讯云的 A 记录（以及同名冲突的 AAAA 记录，如有），添加 CNAME：主机记录 `blog`，记录值 `dingzhencoding.github.io`。不带协议、路径或仓库名。账号改名前配置的旧值 `Java123456com.github.io` 建议同步更新为新主机名。
-4. 等待域名检查和证书签发完成，开启 Enforce HTTPS。
-5. 仓库 Settings → Environments → github-pages 的 Deployment branches and tags 中允许 `main` 分支部署。
-6. 推送一次 `main` 分支提交触发部署，或从 Actions → Publish static blog 手动运行并选择 `main`。工作流只构建和部署 `main`。
+```sh
+ssh ubuntu@129.211.11.127
+git clone -b codex/fullstack https://github.com/dingzhencoding/personal-blog-template.git /home/ubuntu/noova-blog
+cd /home/ubuntu/noova-blog
+```
 
-只调整 blog 子域名。主域名的网站部署和备案独立处理；域名注册和 DNS 服务可以继续留在腾讯云。
+如果服务器直连 GitHub 克隆/拉取卡住，临时改用镜像（克隆后 origin 仍设回 GitHub 官方地址）：
 
-本项目按自定义域名的根路径构建（如 `/images/`、`/moments/tech/`）。请配置自定义域名，不要将未配置域名的 `github.io/仓库名/` 地址作为正式入口。
+```sh
+git clone --depth 1 -b codex/fullstack https://ghfast.top/https://github.com/dingzhencoding/personal-blog-template.git /home/ubuntu/noova-blog
+cd /home/ubuntu/noova-blog
+git remote set-url origin https://github.com/dingzhencoding/personal-blog-template.git
+# 以后 pull 卡住时：
+git -c url."https://ghfast.top/https://github.com/".insteadOf="https://github.com/" pull --ff-only
+```
+
+继续首次部署：
+
+```sh
+cp .env.example .env
+# 填写 .env：数据库密码、管理员密码、会话密钥（至少 32 位随机字符）
+openssl rand -base64 24   # 可用于生成密码/密钥
+
+docker compose -f compose.yaml -f compose.caddy.yaml up -d --build --remove-orphans
+docker compose -f compose.yaml -f compose.caddy.yaml ps
+docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=80 blog
+```
+
+`.env` 里的 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`BLOG_ADMIN_PASSWORD`、`BLOG_SESSION_SECRET` 必须全部替换，`.env` 不入 Git。`BLOG_ADMIN_PASSWORD` 是初始管理密码，首次部署后建议登录 `/write/` 点「改密码」改成自己的密码（存在数据库里，立即生效）；数据库里有自定义密码后，`.env` 里的值只在数据库不可用时兜底。如需改回环境变量方式，先删掉 `settings` 表中 `admin_password_hash` 这一行。
+
+`settings` 表（简历指针、管理密码哈希）由 `db/schema.sql` 在首次建库时创建。对已经在运行的数据库，升级后执行一次迁移：
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
+  'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" blog' < db/migrations/002-settings.sql
+```
+
+修改 `.env` 中的其他配置后重启 `blog` 容器即可：
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml up -d blog
+```
+
+## 接入共享 Caddy
+
+Caddy 容器 `pi-native-crm-caddy-1` 已占用服务器的 80/443，博客应用加入它的 Docker 网络 `pi-native-crm_internal`（Compose 中别名 `blog-app`）。在宿主机 Caddyfile `/home/ubuntu/pi-native-crm/Caddyfile` 末尾追加站点块（先备份原文件）：
+
+```caddyfile
+blog.noova.cloud {
+	encode gzip
+	reverse_proxy blog-app:3000
+}
+```
+
+然后重载配置：
+
+```sh
+docker exec pi-native-crm-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Caddyfile 是宿主机文件的 bind mount，CRM 容器重建后配置不会丢失。证书由 Caddy 自动申请和续期，前提是 DNS 的 A 记录已指向 `129.211.11.127`。DNS 在 DNSPod 管理：`blog` 主机记录类型 `A`、记录值 `129.211.11.127`。GitHub 仓库 Settings → Pages 中的 Custom domain 可以清除，静态版已停用。
 
 ## 日常发布
 
-在 `codex/static` 编辑 `content/articles/`、`content/life/` 中的 Markdown，图片放到 `public/images/`，验证后先提交并推送到 `codex/static`，再合并到 `main` 并推送。工作流只从 `main` 重新生成公开网页和搜索索引；构建失败时不会部署半成品。
-
-在 GitHub 网页操作时，先选择 `codex/static`，进入对应目录后使用 Add file → Upload files。提交后创建从 `codex/static` 到 `main` 的 Pull Request（base 为 `main`，compare 为 `codex/static`），合并后自动发布。
-
-本地提交和发布流程：
+在 `codex/fullstack` 修改代码后：
 
 ```sh
-git switch codex/static
-# 修改代码、Markdown 或图片后验证
-npm run build
-git add .
-git commit -m "更新博客"
-git push origin codex/static
-git switch main
-git merge --ff-only codex/static
-git push origin main
-git switch codex/static
+npm run typecheck && npm run build   # 本地验证
+git add <相关文件> && git commit && git push origin codex/fullstack
 ```
 
-开始修改前先同步远端分支。如果网页合并产生了新的 `main` 提交，下一次开发前在 `codex/static` 执行 `git merge --ff-only origin/main`，使两分支从相同提交继续。日常修改都先进入 `codex/static`，每次发布后检查 `git diff main codex/static` 没有内容差异。
-
-也可以直接在站点「＋」（`/write/`）里发布：首次初始化时填入 GitHub 细粒度令牌并设定管理密码（令牌加密后存为 `public/admin-lock.json`），之后输密码即可把内容提交到 `codex/static` 并自动合并到 `main`，等效于上面的流程。在线发布后本地先 `git fetch` 并同步两分支再继续开发。初始化和安全注意见 README 的「在线写作与简历管理」。
-
-本地预览：
+服务器上更新：
 
 ```sh
-npm ci
-npm run build
-npm start
+cd /home/ubuntu/noova-blog
+git pull --ff-only
+docker compose -f compose.yaml -f compose.caddy.yaml up -d --build --remove-orphans
 ```
 
-产物在 `out/`，静态预览地址为 `http://127.0.0.1:4173`。产物也可以发布到其他静态托管平台。
+内容（文章、生活记录、图片）不需要重新部署，直接在 `/write/` 编辑发布，立即生效。若要把 `content/*.md` 里的既有 Markdown 导入数据库（可重复执行，按类型和 slug 覆盖更新）：
 
-## 原有后端
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T blog node scripts/import-content.mjs
+```
 
-`codex/fullstack` 保留原有代码和部署文档，供本地运行或以后参考。`129.211.11.127` 上的旧博客不再作为发布目标，后续内容只通过静态版发布。
+长期删改文章或替换图片后，可先预览再清理数据库中未被任何文章（含草稿）和简历引用的孤儿媒体文件（默认仅扫描 24 小时前上传的记录）：
 
-旧部署停用只涉及 Compose 项目 `noova-blog` 和共享 Caddy 中的 `blog.noova.cloud` 代理。`noova.cloud`、`www.noova.cloud` 和服务器上的其他项目继续保留。数据库无需迁移，停用时保留其数据卷和配置便于恢复。
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T blog node scripts/cleanup-orphan-media.mjs
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T blog node scripts/cleanup-orphan-media.mjs --delete
+```
 
-## 官方文档
+## 备份
 
-- [GitHub Pages 自定义子域名](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site#configuring-a-subdomain)
-- [GitHub Actions 发布 Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
-- [Next.js 静态导出](https://nextjs.org/docs/app/guides/static-exports)
+定期备份数据库（含图片二进制）：
+
+```sh
+umask 077
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
+  'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u "$MYSQL_USER" --single-transaction --hex-blob --no-tablespaces blog' \
+  > blog-backup-$(date +%F).sql
+```
+
+更新应用时不要删除 `noova-blog_mysql_data` 卷。恢复：
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml exec -T db sh -c \
+  'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" blog' < blog-backup.sql
+```
+
+## 排障
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml ps
+docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=100 blog
+docker compose -f compose.yaml -f compose.caddy.yaml logs --tail=100 db
+docker exec pi-native-crm-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+curl -I http://127.0.0.1:4173/            # 应用直连（绕过 Caddy）
+```
+
+MySQL 只监听 `127.0.0.1:3307`，应用只监听 `127.0.0.1:4173`，公网入口只有 Caddy 的 80/443。

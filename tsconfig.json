@@ -31,7 +31,6 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    ".next-static-dev/types/**/*.ts",
     "next-env.d.ts",
     ".next/types/**/*.ts"
   ],

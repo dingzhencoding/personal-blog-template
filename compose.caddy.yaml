@@ -1,0 +1,14 @@
+name: noova-blog
+
+services:
+  blog:
+    networks:
+      default:
+      proxy:
+        aliases:
+          - blog-app
+
+networks:
+  proxy:
+    external: true
+    name: ${CADDY_NETWORK:-pi-native-crm_internal}

@@ -1,23 +1,26 @@
 // Cascade order matters: the layout loads the shared theme, then the page
 // theme and the site overrides load here.
 import "@/app/globals.css";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/site";
 import ContentSiteShell from "@/components/content/ContentSiteShell";
 import ArticleReader from "@/components/content/ArticleReader";
-import { getPublishedArticle, listEntries } from "@/lib/content/static";
+import { getPublishedArticle } from "@/lib/content/db";
 
-export const dynamicParams = false;
+export const dynamic = "force-dynamic";
 
-export function generateStaticParams() {
-  const articles = listEntries("article");
-  // Reserve a not-found parameter so an empty archive can also be exported.
-  return articles.length ? articles.map(({ slug }) => ({ slug })) : [{ slug: "__empty" }];
-}
+const loadArticle = cache(async (slug: string) => {
+  try {
+    return { article: await getPublishedArticle(slug), failed: false };
+  } catch {
+    return { article: null, failed: true };
+  }
+});
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const slug = (await params).slug;
-  const article = getPublishedArticle(slug);
+  const { article } = await loadArticle(slug);
   if (!article) return { title: "文章" };
   const path = `/moments/tech/${slug}/`;
   const description = article.summary || `技术学习记录：${article.title}`;
@@ -26,7 +29,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const slug = (await params).slug;
-  const article = getPublishedArticle(slug);
-  if (!article) notFound();
-  return <ContentSiteShell path={`/moments/tech/${slug}/`}><ArticleReader entry={article} /></ContentSiteShell>;
+  const { article, failed } = await loadArticle(slug);
+  if (!failed && !article) notFound();
+  return <ContentSiteShell path={`/moments/tech/${slug}/`}>
+    {failed || !article
+      ? <p className="content-db-error" role="alert">内容暂时无法读取，请稍后再试。</p>
+      : <ArticleReader entry={article} />}
+  </ContentSiteShell>;
 }

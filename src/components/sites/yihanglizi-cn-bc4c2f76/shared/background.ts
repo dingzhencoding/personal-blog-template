@@ -63,9 +63,9 @@ export function enhanceBackground(root: HTMLElement): () => void {
       x: random() * width,
       y: random() * height,
       radius: .45 + Math.pow(random(), 2.1) * 1.9,
-      alpha: .42 + random() * .56,
+      alpha: .62 + random() * .38,
       phase: random() * Math.PI * 2,
-      speed: 3.2 + random() * 6.2,
+      speed: 5.4 + random() * 10.5,
       halo: random() < .18,
       sparkle: random() < .035,
     }));
@@ -167,7 +167,7 @@ export function enhanceBackground(root: HTMLElement): () => void {
     const seconds = reducedMotion.matches ? 0 : time / 1000;
     for (const star of stars) {
       const pulse = (1 + Math.sin(seconds * star.speed + star.phase)) / 2;
-      const shimmer = reducedMotion.matches ? .82 : .4 + .6 * pulse * pulse;
+      const shimmer = reducedMotion.matches ? .95 : .58 + .42 * pulse * pulse;
       const alpha = star.alpha * shimmer;
       if (star.halo) {
         const glowRadius = Math.max(6, star.radius * 6);
@@ -253,7 +253,8 @@ export function enhanceBackground(root: HTMLElement): () => void {
 
   const markScrolling = () => { scrollHoldUntil = performance.now() + 180; };
 
-  // The home hides its doc-bg under the starry theme, so nothing needs painting there.
+  // Pages only paint the visible backdrop (e.g. the home hides .home-doc-bg
+  // outside the starry theme).
   const docBgHidden = () => !canvas.parentElement || getComputedStyle(canvas.parentElement).display === "none";
 
   const sync = () => {

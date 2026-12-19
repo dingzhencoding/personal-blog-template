@@ -10,30 +10,87 @@ export function enhancePageEnter(root: HTMLElement): () => void {
   if (!nodes.length) return () => {};
 
   const heroes = Array.from(root.querySelectorAll<HTMLElement>("[data-enter-hero]"));
-  const counters = new Map<HTMLElement, number>();
+  const heroNodes = new Set<HTMLElement>();
+  const heroCounters = new Map<HTMLElement, number>();
   for (const node of nodes) {
     // The captured themes transition [data-reveal] on their own; in-view keeps
     // their transform at rest so only the shared entrance moves the element.
     node.classList.add("in-view");
     const hero = heroes.find(candidate => candidate.contains(node));
-    const group = hero ?? node.parentElement ?? node;
-    const index = counters.get(group) ?? 0;
-    node.style.setProperty("--enter-i", String(hero ? index : Math.min(index, 8)));
-    counters.set(group, index + 1);
+    if (hero) {
+      heroNodes.add(node);
+      const index = heroCounters.get(hero) ?? 0;
+      node.style.setProperty("--enter-i", String(Math.min(index, 6)));
+      heroCounters.set(hero, index + 1);
+    } else {
+      node.dataset.revealScroll = "1";
+    }
   }
 
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") {
     nodes.forEach(node => node.classList.add("is-in"));
     return () => {};
   }
 
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add("is-in");
-      observer.unobserve(entry.target);
+  const pending = new Set(nodes);
+  let rafId = 0;
+
+  const finishIfDone = () => {
+    if (pending.size > 0) return;
+    observer.disconnect();
+    window.removeEventListener("scroll", scheduleSweep);
+    window.removeEventListener("resize", scheduleSweep);
+  };
+
+  const revealNode = (target: HTMLElement, delayIndex: number) => {
+    if (!pending.delete(target)) return;
+    if (!heroNodes.has(target)) {
+      target.style.setProperty("--enter-i", String(Math.min(delayIndex, 3)));
     }
-  }, { rootMargin: "0px 0px -8% 0px", threshold: .08 });
+    target.classList.add("is-in");
+    observer.unobserve(target);
+  };
+
+  // Sweep any elements currently in view or already scrolled past above the
+  // viewport (fast scrollbar jumps can skip IntersectionObserver transitions).
+  const sweepVisible = () => {
+    rafId = 0;
+    const cutoff = window.innerHeight * 0.98;
+    let batch = 0;
+    for (const target of Array.from(pending)) {
+      const rect = target.getBoundingClientRect();
+      if ((rect.width === 0 && rect.height === 0) || rect.top > cutoff) continue;
+      const alreadyPast = rect.bottom <= 0;
+      revealNode(target, alreadyPast ? 0 : batch++);
+    }
+    finishIfDone();
+  };
+
+  const scheduleSweep = () => {
+    if (!rafId && pending.size > 0) rafId = window.requestAnimationFrame(sweepVisible);
+  };
+
+  const observer = new IntersectionObserver(entries => {
+    let scrollBatch = 0;
+    for (const entry of entries) {
+      const target = entry.target as HTMLElement;
+      if (!entry.isIntersecting && entry.boundingClientRect.bottom > 0) continue;
+      const alreadyPast = !entry.isIntersecting;
+      revealNode(target, alreadyPast ? 0 : scrollBatch++);
+    }
+    scheduleSweep();
+    finishIfDone();
+  }, { rootMargin: "0px 0px -2% 0px", threshold: .01 });
+
   nodes.forEach(node => observer.observe(node));
-  return () => observer.disconnect();
+  window.addEventListener("scroll", scheduleSweep, { passive: true });
+  window.addEventListener("resize", scheduleSweep, { passive: true });
+  scheduleSweep();
+
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("scroll", scheduleSweep);
+    window.removeEventListener("resize", scheduleSweep);
+    if (rafId) window.cancelAnimationFrame(rafId);
+  };
 }

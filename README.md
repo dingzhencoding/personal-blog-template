@@ -1,118 +1,74 @@
-# 个人博客 · 静态版
+# 个人博客 · 动态版
 
-保留现有 Next.js / React 页面、星空极光与赛博编程主题、搜索、Markdown 阅读、Mermaid、生活照片图库和其他浏览交互。内容从本地 Markdown 构建成静态文件，公开网站无需后端或数据库。
+保留星空极光与赛博编程主题、代码雨、搜索、Markdown 阅读、Mermaid、生活照片图库和其他浏览交互。博客以 Next.js 服务端渲染运行在腾讯云服务器上，文章、生活记录和上传的图片存 MySQL，写作入口为 `/write/`。
 
 ## 版本与分支
 
-- `codex/fullstack`：原有 Next.js + MySQL + Docker + Caddy 版本，保留供参考。
-- `main`：当前静态版和唯一的自动发布分支，带「＋」在线写作入口。
-- `codex/static`：静态版日常开发和内容提交分支，修改验证后合并到 `main`。
+- `codex/fullstack`：动态版的开发与部署分支，服务器直接部署此分支。
+- `codex/static`：静态版，保持不变，可继续作为静态发布方案参考。
+- `main`：旧的 GitHub Pages 静态发布分支（已停用），保留在历史中可回退。
 
-日常更新先提交到 `codex/static`，再合并到 `main` 发布，每次发布后保持两分支代码一致。也可以点站点导航右侧的「＋」进入 `/write/` 在线写作和管理简历（见下文）。
-
-## 本地开发和发布预览
+## 本地开发
 
 ```sh
 npm ci
+cp .env.local.example .env.local   # 指向本地 MySQL，并填写密码
 npm run dev
 ```
 
-开发地址为 `http://localhost:3000`。修改 Markdown 后重启开发命令，以重新生成搜索索引。
+开发地址为 `http://localhost:3000`。本地数据库需要先建库建表（`db/schema.sql`），例如：
+
+```sh
+mysql -h127.0.0.1 -uroot -p < db/schema.sql
+```
+
+生产构建：
 
 ```sh
 npm run build
-npm start
+npm start          # http://127.0.0.1:3000
 ```
 
-第二组命令在 `http://127.0.0.1:4173` 预览真正的静态产物 `out/`，不运行 Next.js 后端。
+`/write/` 的登录密码来自环境变量 `BLOG_ADMIN_PASSWORD`，会话签名密钥来自 `BLOG_SESSION_SECRET`（至少 32 位），数据库连接使用 `MYSQL_*`。生产部署见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
-## 内容文件
+## 内容管理
 
-- 技术文章：`content/articles/*.md`，支持子目录。
-- 生活记录：`content/life/*.md`，支持子目录。
-- 图片：`public/images/`。
-- 文章与生活记录目录中的 `_example.md` 是草稿模板，不会发布到网站或搜索中。
+导航右侧的「＋」按钮打开 `/write/`，输入管理密码后可以新建、编辑、存草稿、发布、删除技术文章和生活记录，并直接上传图片：
 
-在 GitHub 网页上传时，先选 `codex/static`，进入文章或图片对应的目录，再使用 Add file → Upload files。提交后将 `codex/static` 合并到 `main` 才会发布。技术文章和生活记录都要带下方所示的 YAML 元数据；正文引用 `public/images/photo.jpg` 时，网页路径写 `/images/photo.jpg`。
+- 内容保存在 MySQL（`entries` 表），发布后站点即时生效，无需重新构建。
+- 上传的图片压缩为 WebP（GIF 保留动画）后存入数据库（`media` 表），通过 `/api/media/<id>` 访问；正文里的 Markdown 图片引用会自动插入。
+- 草稿不会出现在网站和搜索中。
+- 文章地址为 `/moments/tech/<slug>/`；最新的 7 篇技术文章会挂在首页「近期星历」的北斗七星上。
+- 「简历」标签页可上传 / 替换 / 删除 PDF（不超过 20 MB），同样存进数据库，上传后立即生效。
+- 页头「改密码」可在线修改管理密码（scrypt 哈希存数据库，立即生效，无需重启）；`.env` 里的 `BLOG_ADMIN_PASSWORD` 只在数据库还没有自定义密码时作为初始密码。
 
-复制模板，填写标题、日期、正文和 slug，再将 `draft: true` 改为 `draft: false`，或删除 draft 字段。slug 使用小写英文、数字和连字符，同一分类不能重复。
-
-```markdown
----
-title: 我的技术学习记录
-slug: my-first-post
-date: "2026-10-08"
-summary: 这篇文章讲了什么。
-tags: [Java, 学习记录]
-draft: false
----
-
-## 一个小标题
-
-正文支持 Markdown、GFM 表格、任务列表、代码块和 Mermaid 图表。
-
-![项目架构图](/images/project-architecture.png)
-```
-
-`date` 必填，使用带引号的 `YYYY-MM-DD` 或带时区的 ISO 时间，如 `2026-10-08T20:00:00+08:00`。显示日期保持北京时间。`updated` 可选，格式相同；`summary`、`tags`、`cover`、`images` 也可选。
-
-生活记录的照片列表写在元数据中：
-
-```yaml
-images:
-  - /images/trip/01.jpg
-  - /images/trip/02.jpg
-```
-
-照片继续使用原有图库和点击放大效果，也可以嵌入 Markdown 正文。images 和 cover 必须指向 `public/images/` 中已存在的文件。
-
-技术文章地址为 `/moments/tech/<slug>/`。搜索索引包括标题、标签、摘要和正文。草稿不会生成网页或进入搜索；公开 GitHub 仓库中的草稿源文件仍可被仓库访客读取。最新的 7 篇技术文章会依次挂在首页「近期星历」的北斗七星上。
-
-## 在线写作与简历管理
-
-导航右侧的「＋」按钮（手机端直接访问 `/write/`）打开内容管理页，可以新建、编辑、存草稿、发布、删除技术文章和生活记录，上传图片，以及管理简历。页面是纯前端实现：通过 GitHub API 把内容提交到 `codex/static` 并自动合并到 `main`，触发同一套 Actions 发布，无需服务器和数据库。
-
-日常进入只需输入管理密码。首次使用做一次性初始化：
-
-1. 打开 [GitHub 细粒度令牌创建页](https://github.com/settings/personal-access-tokens/new)。
-2. Repository access 选 Only select repositories，勾选本仓库；Permissions → Repository permissions → Contents 设为 Read and write；设置过期时间（建议不超过 90 天）。
-3. 在 `/write/` 初始化页粘贴令牌并设定管理密码（至少 8 位，建议 12 位以上混合字符）。令牌会用密码加密（PBKDF2 + AES-GCM）后存为 `public/admin-lock.json`（随站点发布，登录时从博客自身域名读取，不依赖 GitHub 网络），之后每次进入只输密码，浏览器本地解密出令牌使用。
-4. 令牌过期或忘记密码时，在登录页点「重新设置」，用新令牌重新初始化；页头「改密码」可随时更换管理密码。
-
-注意：
-
-- 加密锁文件在公开仓库中可见，密码强度是唯一的保护，请勿使用弱密码；密码和令牌都不会发送到第三方服务器。
-- 上传的图片会压缩成 WebP（GIF 保留动画）存入 `public/images/uploads/`，随记录保存时一并提交。
-- 草稿（`draft: true`）不会出现在网站上，但公开仓库中的草稿源文件仍可被仓库访客读取。
-- 简历 tab 支持上传 / 替换 / 删除 `resume.pdf`。
-- 内容格式不正确会导致构建失败，网站保留上一个版本；可在 Actions → Publish static blog 查看日志。
+`content/articles`、`content/life` 下的 Markdown 仅作导入来源，`_example.md` 是模板（`draft: true`）。需要把 Markdown 批量导入数据库时运行 `npm run import-content`（服务器上用 `docker compose -f compose.yaml -f compose.caddy.yaml exec -T blog node scripts/import-content.mjs`），按类型和 slug 覆盖更新。
 
 ## 简历
 
-简历页 `/resume/` 只读取 `content/resume/resume.pdf`：有 PDF 时页面提供在线预览、一个「下载 PDF」按钮和「新窗口打开」；没有 PDF 时显示「简历整理中」。
+简历页 `/resume/` 读取数据库中的 PDF：有 PDF 时提供在线预览、「下载 PDF」和新窗口查看；没有 PDF 时显示「简历整理中」。在 `/write/` 的「简历」标签页上传或替换即可，立即生效。PDF 通过 `/api/resume/` 提供，pdf.js 查看器由 `scripts/prepare-resume.mjs` 在构建时发布到 `/vendor/pdfjs/`（只在访问者滚动到简历附近时加载）。
 
-在 `/write/` 的「简历」tab 可以直接上传 / 替换 / 删除 PDF，也可以把文件放进 `content/resume/` 后按上面的流程提交。构建时 `scripts/prepare-resume.mjs` 会把 PDF 发布到 `/files/resume.pdf`，并一并发布 pdf.js viewer 与中文字符映射；在线预览只在访客滚动到简历附近时才加载 viewer。
+## 搜索
+
+导航搜索在输入时才加载 `/api/search`，接口从数据库读取已发布文章的标题、标签、摘要和正文，不依赖预生成的静态索引文件。
 
 ## 构建说明
 
-- 主题样式由 `scripts/build-theme-css.mjs` 从 `src/styles/theme-source.css` 生成：去掉页面用不到的规则，并按页面拆分（`theme.*.generated.css`，不提交）。`npm run dev` 和 `npm run build` 会自动生成；修改抓取的页面 HTML 后重新运行即可。
-- 首页和抓取页面的大段 HTML 通过 `RawHtml` 组件输出，构建后由 `scripts/finalize-export.mjs` 写入 HTML，避免在内联 RSC 数据里再存一份。站内链接都是整页跳转，请不要为这些页面改用 `next/link`。
+- 文章、生活记录、简历、搜索和 sitemap 均为请求时渲染（`force-dynamic`），其余页面（首页、关于、友链、工具箱）在构建时预渲染。
+- 主题样式由 `scripts/build-theme-css.mjs` 从 `src/styles/theme-source.css` 生成：去掉页面用不到的规则，并按页面拆分（`theme.*.generated.css`，不提交）。`npm run dev` 和 `npm run build` 会自动生成。
+- 首页和抓取页面的大段 HTML 通过 `RawHtml` 组件直接内联输出；站内链接都是整页跳转，请不要为这些页面改用 `next/link`。
 - 站点名称、描述和分享图集中在 `src/lib/site.ts`，修改一处即可全站生效。
 
-## 背景视频兼容
+## 背景与视频兼容
 
-首页、技术和生活页先显示背景封面图，再启用视频。百度 App / 百度浏览器，以及开启系统「减少动态效果」的设备使用静态封面，避免内置播放器覆盖网页；主题切换、菜单、搜索和星空交互仍可使用。其他浏览器保留静音内联背景视频。
+首页背景与简历/友链/工具等页面完全一致：同一块 `.doc-bg` 星空画布（闪烁星星、星云、渐变遮罩、扫描线），由 `enhanceBackground` 绘制。首页不再使用背景视频；原 1596 × 1162 / 60 fps 素材保留在 Git 历史中（服务器约 2.5–3 Mbps 的上行带宽无法流畅支撑 10.4 Mbps 的码率）。
 
-首页轨道视频直接使用原始素材 1.mp4（1596 × 1162、60 fps、约 35.6 MB，索引已在文件头部），原样复制、未做任何转码或压缩。首屏封面就是视频第一帧，视频就绪前后画面完全一致；中途缓冲不足时积累约 1.5 秒后恢复。慢网首次加载需要等待下载，这是保留原画质的取舍。主题样式直接打包，避免嵌套 CSS 请求。字体与宠物精灵图也在页面完成后加载，即使这些装饰资源无响应，也不会拖住浏览器标签页的加载状态。星域的 WebGL 模块在进入视口后加载，背景音乐和宠物音效在启用或点击时加载，避免抢占首屏带宽。音乐使用约 200 KB、带前置索引的 AAC 短循环文件，支持跨页续播；超过 6 秒仍未播放会停止请求并显示重试，不再无限停留在加载状态。自动播放被浏览器拦截时，等下一次点击或按键再重试。
+技术学习记录和日常生活记录页的首屏仍使用静音内联背景视频：先显示封面图再启用播放。百度 App / 百度浏览器，以及开启系统「减少动态效果」的设备使用静态封面，避免内置播放器覆盖网页；主题切换、菜单、搜索和星空交互仍可使用。
+
+主题样式直接打包，避免嵌套 CSS 请求。字体与宠物精灵图也在页面完成后加载，即使这些装饰资源无响应，也不会拖住浏览器标签页的加载状态。星域的 WebGL 模块在进入视口后加载，背景音乐和宠物音效在启用或点击时加载，避免抢占首屏带宽。音乐使用约 200 KB、带前置索引的 AAC 短循环文件，支持跨页续播；超过 6 秒仍未播放会停止请求并显示重试，不再无限停留在加载状态。自动播放被浏览器拦截时，等下一次点击或按键再重试。
 
 赛博主题的代码雨由 HTML 内联启动，不等待 React 主脚本；客户端功能加载后接管同一画布继续动画，慢网或脚本延迟时不会先显示一大片空黑背景。
 
-运行 `node scripts/verify-background-video.mjs` 检查背景兼容逻辑。该检查在 Chrome 中模拟百度的浏览器标识；百度实际设备的播放器表现仍需在手机上验证。
+## 部署
 
-## 自动发布
-
-当前仓库已公开，GitHub Pages 已启用，使用 GitHub Actions 发布 `main` 分支。域名为 `blog.noova.cloud`；解析和 HTTPS 状态可在仓库 Settings → Pages 中查看。
-
-先在 `codex/static` 提交并推送，再合并到 `main` 并推送；GitHub Actions 只在 `main` 构建并部署 `out/`。发布完成后两分支保持相同代码，本地回到 `codex/static` 继续开发。也可以从 Actions → Publish static blog → Run workflow 中选择 `main` 手动发布。操作步骤见 [DEPLOYMENT.md](DEPLOYMENT.md)。
-
-静态文件更新需要等待构建和部署完成。不要上传 `.env`、数据库备份或私钥。
+服务器（`129.211.11.127`）从 `codex/fullstack` 部署：`git pull` 后 `docker compose up -d --build`，共享 Caddy 负责 HTTPS 和反向代理。完整步骤、备份与排障见 [DEPLOYMENT.md](DEPLOYMENT.md)。

@@ -5,7 +5,9 @@ import { pageMetadata } from "@/lib/site";
 import ContentSiteShell from "@/components/content/ContentSiteShell";
 import { LifeTimeline } from "@/components/content/LifeTimeline";
 import { LifeMarkdown } from "@/components/content/Markdown";
-import { listEntries } from "@/lib/content/static";
+import { listEntries } from "@/lib/content/db";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   title: "日常生活记录",
@@ -13,9 +15,13 @@ export const metadata = pageMetadata({
   path: "/moments/life/",
 });
 
-export default function LifePage() {
-  const entries = listEntries("moment");
+export default async function LifePage() {
+  let entries: Awaited<ReturnType<typeof listEntries>> = [];
+  let failed = false;
+  try { entries = await listEntries("moment"); } catch { failed = true; }
   return <ContentSiteShell path="/moments/life/">
-    <LifeTimeline entries={entries} bodies={Object.fromEntries(entries.map(entry => [entry.id, <LifeMarkdown key={entry.id} source={entry.bodyMd} />]))} />
+    {failed
+      ? <p className="content-db-error" role="alert">内容暂时无法读取，请稍后再试。</p>
+      : <LifeTimeline entries={entries} bodies={Object.fromEntries(entries.map(entry => [entry.id, <LifeMarkdown key={entry.id} source={entry.bodyMd} />]))} />}
   </ContentSiteShell>;
 }
