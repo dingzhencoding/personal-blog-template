@@ -56,16 +56,209 @@ function logo(tool: Tool, large = false): string {
   return `<div class="logo${large ? " lg" : ""}" ${scope}><img src="${assetRoot}${esc(tool.icon)}" alt="${esc(tool.name)}" loading="lazy" ${scope}></div>`;
 }
 
+function marqueePill(tool: Tool, index: number, duplicate = false): string {
+  const aria = duplicate ? ` aria-hidden="true" tabindex="-1"` : "";
+  return `<button type="button" class="tm-pill" data-tool-index="${index}" style="--accent:${tool.accent};--accent-soft:${tool.accentSoft};"${aria} ${scope}><span class="tm-pill-icon" ${scope}><img src="${assetRoot}${esc(tool.icon)}" alt="${duplicate ? "" : esc(tool.name)}" width="28" height="28" loading="lazy" ${scope}></span><span class="tm-pill-name" ${scope}>${esc(tool.name)}</span></button>`;
+}
+
+function renderMarquee(): string {
+  const mid = Math.ceil(tools.length / 2);
+  const rowA = tools.slice(0, mid).map((tool, i) => ({ tool, index: i }));
+  const rowB = tools.slice(mid).map((tool, i) => ({ tool, index: mid + i }));
+  const trackA = rowA.map(({ tool, index }) => marqueePill(tool, index, false)).join("")
+    + rowA.map(({ tool, index }) => marqueePill(tool, index, true)).join("");
+  const trackB = rowB.map(({ tool, index }) => marqueePill(tool, index, false)).join("")
+    + rowB.map(({ tool, index }) => marqueePill(tool, index, true)).join("");
+  return `<div class="tools-marquee" aria-label="国产 AI 编程工具精选展示" ${scope}>
+    <div class="tm-row" ${scope}><div class="tm-track tm-track--fwd" ${scope}>${trackA}</div></div>
+    <div class="tm-row" ${scope}><div class="tm-track tm-track--rev" ${scope}>${trackB}</div></div>
+  </div>`;
+}
+
+function mountToolsGalaxy(stage: HTMLElement, canvas: HTMLCanvasElement): () => void {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return () => {};
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const count = window.innerWidth < 700 ? 780 : 1550;
+
+  type StarParticle = {
+    x: number;
+    y: number;
+    z: number;
+    size: number;
+    colorIdx: number;
+    phase: number;
+    alpha: number;
+  };
+
+  // Precompute spherical starburst cluster with bright dense core & swirling stardust halo
+  const particles: StarParticle[] = [];
+  for (let i = 0; i < count; i++) {
+    const u = Math.random();
+    const v = Math.random();
+    const theta = u * Math.PI * 2;
+    const phi = Math.acos(2 * v - 1);
+    // Concentrate particles toward the luminous center, tapering smoothly outward
+    const radius = Math.pow(Math.random(), 0.72);
+    const x = radius * Math.sin(phi) * Math.cos(theta);
+    const y = radius * Math.cos(phi) * 0.94;
+    const z = radius * Math.sin(phi) * Math.sin(theta);
+    const nearCore = 1 - radius;
+    particles.push({
+      x,
+      y,
+      z,
+      size: 0.75 + Math.random() * 1.55 + nearCore * 0.55,
+      colorIdx: i % 5,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.32 + Math.random() * 0.58 + nearCore * 0.15,
+    });
+  }
+
+  const readPalette = () => {
+    const cyber = document.documentElement.dataset.docTheme === "cyber";
+    return cyber
+      ? {
+          dots: ["#fff6e3", "#ffbe3b", "#ff7f36", "#ffd98c", "#ff9d66"],
+          core0: "rgba(255, 246, 224, 0.55)",
+          core1: "rgba(255, 174, 42, 0.22)",
+          core2: "rgba(255, 107, 38, 0.06)",
+        }
+      : {
+          dots: ["#ffffff", "#d4b6ff", "#f596ca", "#78e2ff", "#ffe2a6"],
+          core0: "rgba(255, 248, 255, 0.62)",
+          core1: "rgba(189, 146, 255, 0.24)",
+          core2: "rgba(104, 176, 255, 0.07)",
+        };
+  };
+
+  let palette = readPalette();
+  let width = 1;
+  let height = 1;
+  let dpr = 1;
+  let visible = true;
+  let raf = 0;
+  let lastFrame = 0;
+  let angle = 0;
+
+  const drawFrame = (now: number) => {
+    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.06) : 1 / 30;
+    lastFrame = now;
+    if (!reduceMotion) angle += dt * 0.11;
+
+    ctx.clearRect(0, 0, width, height);
+
+    const cx = width * 0.5;
+    const cy = height * 0.54;
+    const scale = Math.min(width * 0.34, height * 0.52);
+
+    // Central luminous supernova bloom
+    const glowR = scale * 0.92;
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowR);
+    grad.addColorStop(0, palette.core0);
+    grad.addColorStop(0.22, palette.core1);
+    grad.addColorStop(0.58, palette.core2);
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotate and project 3D stardust particles
+    const cosY = Math.cos(angle);
+    const sinY = Math.sin(angle);
+    const tilt = 0.22;
+    const cosX = Math.cos(tilt);
+    const sinX = Math.sin(tilt);
+    const t = now * 0.0018;
+
+    for (let i = 0; i < count; i++) {
+      const p = particles[i];
+      const rx = p.x * cosY - p.z * sinY;
+      const rz0 = p.x * sinY + p.z * cosY;
+      const ry = p.y * cosX - rz0 * sinX;
+      const rz = p.y * sinX + rz0 * cosX;
+
+      const depth = 2.4 / (2.4 - rz * 0.85);
+      const sx = cx + rx * scale * depth;
+      const sy = cy + ry * scale * depth;
+      if (sx < -4 || sx > width + 4 || sy < -4 || sy > height + 4) continue;
+
+      const twinkle = reduceMotion ? 1 : 0.72 + 0.28 * Math.sin(t + p.phase);
+      const alpha = Math.min(1, p.alpha * twinkle * (0.55 + depth * 0.35));
+      const r = Math.max(0.6, p.size * depth * 0.72);
+
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = palette.dots[p.colorIdx];
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  const resize = () => {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    width = rect.width;
+    height = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawFrame(performance.now());
+  };
+
+  const tick = (now: number) => {
+    raf = window.requestAnimationFrame(tick);
+    if (document.hidden || !visible || now - lastFrame < 1000 / 30) return;
+    drawFrame(now);
+  };
+
+  const onTheme = () => {
+    palette = readPalette();
+    drawFrame(performance.now());
+  };
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(stage);
+  const io = new IntersectionObserver(
+    (entries) => {
+      visible = entries[0]?.isIntersecting ?? true;
+    },
+    { rootMargin: "120px 0px" },
+  );
+  io.observe(stage);
+  window.addEventListener("clone:theme-change", onTheme);
+
+  resize();
+  if (!reduceMotion) {
+    raf = window.requestAnimationFrame(tick);
+  }
+
+  return () => {
+    window.cancelAnimationFrame(raf);
+    ro.disconnect();
+    io.disconnect();
+    window.removeEventListener("clone:theme-change", onTheme);
+  };
+}
+
 function renderList(): string {
   return `<section ${scope}>
-    <header class="hero" data-enter-hero ${scope}>
+    <header class="hero tools-showcase" data-enter-hero ${scope}>
+      <canvas class="tm-galaxy" aria-hidden="true" ${scope}></canvas>
       <div class="page-aurora" aria-hidden="true" ${scope}><i ${scope}></i><i ${scope}></i><i ${scope}></i></div>
-      <div class="hero-badge" data-reveal ${scope}>国产 AI 编程工具</div>
+      <div class="hero-badge" data-reveal ${scope}>国产 AI 编程工具 · ${tools.length} 款精选</div>
       <h1 class="hero-title" data-reveal ${scope}>国产 AI 编程 Agent 薅羊毛指南</h1>
       <p class="hero-sub" data-reveal ${scope}>一站式盘点当下最热门的国产 AI 编程助手，逐个对比能力边界、运行形态与下载方式，帮你找到最顺手的那一个。</p>
-      <div class="hero-meta" data-reveal ${scope}><span ${scope}><b ${scope}>${tools.length}</b> 款精选工具</span><span class="dot" ${scope}></span><span ${scope}>GUI / CLI / IDE 全覆盖</span><span class="dot" ${scope}></span><span ${scope}>持续更新</span></div>
+      ${renderMarquee()}
+      <div class="tm-cta-wrap" data-reveal ${scope}>
+        <button type="button" class="tm-explore-btn" data-tools-scroll-grid ${scope}>浏览全部 ${tools.length} 款工具 <span aria-hidden="true">→</span></button>
+      </div>
     </header>
-    <div class="grid" ${scope}>${tools.map((tool, index) => `<article class="card" data-reveal tabindex="0" role="button" data-tool-index="${index}" style="--accent:${tool.accent};--accent-soft:${tool.accentSoft};" ${scope}>
+    <div class="grid" id="tools-grid" ${scope}>${tools.map((tool, index) => `<article class="card" data-reveal tabindex="0" role="button" data-tool-index="${index}" style="--accent:${tool.accent};--accent-soft:${tool.accentSoft};" ${scope}>
       <div class="card-glow" ${scope}></div><div class="card-head" ${scope}>${logo(tool)}<div class="card-titles" ${scope}><h3 ${scope}>${esc(tool.name)}</h3><p ${scope}>${esc(tool.company)}</p></div></div>
       <p class="card-desc" ${scope}>${esc(tool.description)}</p><div class="card-foot" ${scope}>${tool.badges.map(badge => `<span class="tag" ${scope}>${esc(badge)}</span>`).join("")}<span class="more" ${scope}>查看详情 →</span></div>
     </article>`).join("")}</div>
@@ -113,21 +306,32 @@ export function enhanceTools(root: HTMLElement): () => void {
   };
 
   let disposeReveal: () => void = () => {};
+  let disposeGalaxy: () => void = () => {};
   const reveal = () => { disposeReveal(); disposeReveal = enhancePageEnter(host); };
   const showList = () => {
     selected = -1;
+    disposeGalaxy();
     host.innerHTML = renderList();
+    const stage = host.querySelector<HTMLElement>(".tools-showcase");
+    const canvas = stage?.querySelector<HTMLCanvasElement>(".tm-galaxy");
+    disposeGalaxy = stage && canvas ? mountToolsGalaxy(stage, canvas) : () => {};
     reveal();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const showDetail = (index: number) => {
     selected = (index + tools.length) % tools.length;
+    disposeGalaxy();
+    disposeGalaxy = () => {};
     host.innerHTML = renderDetail(tools[selected], selected);
     reveal();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const onClick = (event: Event) => {
     const target = event.target as Element;
+    if (target.closest("[data-tools-scroll-grid]")) {
+      host.querySelector<HTMLElement>("#tools-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const card = target.closest<HTMLElement>("[data-tool-index]");
     if (card) return showDetail(Number(card.dataset.toolIndex));
     if (target.closest("[data-tools-back]")) return showList();
@@ -136,7 +340,7 @@ export function enhanceTools(root: HTMLElement): () => void {
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const card = (event.target as Element).closest<HTMLElement>("[data-tool-index]");
-    if (card && (event.key === "Enter" || event.key === " ")) {
+    if (card && card.tagName !== "BUTTON" && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       showDetail(Number(card.dataset.toolIndex));
     } else if (selected >= 0 && event.key === "Escape") showList();
@@ -152,6 +356,7 @@ export function enhanceTools(root: HTMLElement): () => void {
   host.addEventListener("focusin", onIntent);
   showList();
   return () => {
+    disposeGalaxy();
     disposeReveal();
     host.removeEventListener("click", onClick);
     host.removeEventListener("keydown", onKeyDown);
