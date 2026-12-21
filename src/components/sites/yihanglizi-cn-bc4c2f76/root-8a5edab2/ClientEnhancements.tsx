@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect } from "react";
+import { enhanceBlogSwarm } from "@/components/content/blog-swarm";
 import { enhanceBackground } from "../shared/background";
-import { enhancePageEnter } from "@/lib/page-enter";
 import { enhanceBrandWord } from "./brand";
 import { enhanceGame } from "./game";
 import { enhanceNav } from "./nav";
@@ -85,31 +85,48 @@ export default function ClientEnhancements() {
       cyberCleanup = [enhanceTerminal(root), enhanceCipher(root), enhanceGame(root)];
     };
     const app = document.querySelector<HTMLElement>("#app");
+    const layout = document.querySelector<HTMLElement>("#app .Layout") ?? root;
     let disposeBg: (() => void) | null = null;
+    let disposeSwarm: () => void = () => {};
+    let swarmTimer = 0;
+    const runHomeSwarm = (delayMs: number) => {
+      window.clearTimeout(swarmTimer);
+      disposeSwarm();
+      disposeSwarm = () => {};
+      if (delayMs <= 0) {
+        disposeSwarm = enhanceBlogSwarm(layout);
+        return;
+      }
+      swarmTimer = window.setTimeout(() => {
+        swarmTimer = 0;
+        disposeSwarm = enhanceBlogSwarm(layout);
+      }, delayMs);
+    };
     // The home shares the fixed backdrop with every other page: twinkling
     // stars under the orbit video in starry, code rain behind the wasteland in
     // cyber. enhanceBackground switches the painting by data-doc-theme.
     const syncBackground = () => {
       if (!disposeBg && app) disposeBg = enhanceBackground(app);
     };
-    const syncTheme = () => {
+    const syncTheme = (fromEvent = false) => {
       if (document.documentElement.dataset.docTheme === "cyber") startCyber();
       else stopCyber();
       syncBackground();
+      runHomeSwarm(fromEvent ? 60 : 0);
     };
-    window.addEventListener("clone:theme-change", syncTheme);
+    const onThemeChange = () => syncTheme(true);
+    window.addEventListener("clone:theme-change", onThemeChange);
     // The starry home is server-rendered next to this root, so no markup is passed.
     const disposeNav = enhanceNav(root, "");
-    // Both theme homes live in the layout; the hidden one reveals when switched to.
-    const disposeEnter = enhancePageEnter(document.querySelector<HTMLElement>("#app .Layout") ?? root);
     const disposeBrand = enhanceBrandWord(document);
-    syncTheme();
+    syncTheme(false);
     return () => {
-      window.removeEventListener("clone:theme-change", syncTheme);
+      window.removeEventListener("clone:theme-change", onThemeChange);
+      window.clearTimeout(swarmTimer);
+      disposeSwarm();
       stopCyber();
       disposeBg?.();
       disposeNav();
-      disposeEnter();
       disposeBrand();
     };
   }, []);

@@ -87,52 +87,270 @@ function paintGalaxy(container: HTMLElement) {
   const dipperCursor=container.querySelector<SVGCircleElement>(".dipper-cursor");
   let activeDipper=0, dipperSwap=0, dipperAnimation:Animation|null=null;
   // Each Dipper star links one recent article (newest first) once the index loads.
-  let recentDocs:Array<{title:string;href:string}>=[];
-  const fillDipperDoc=(index:number)=>{
-    const doc=recentDocs[index];
-    const card=dipperPanel?.querySelector<HTMLElement>(".dp-card");
-    if(!doc||!card)return;
-    const title=card.querySelector<HTMLElement>(".dp-doc-title");
-    const go=card.querySelector<HTMLAnchorElement>(".dp-go");
-    if(title)title.textContent=doc.title;
-    if(go)go.href=doc.href;
+  type DipperDoc = { title: string; href: string; excerpt: string; date: string; tag: string };
+  let recentDocs: DipperDoc[] = [];
+  const dipperAstro: ReadonlyArray<{
+    code: string;
+    name: string;
+    mag: string;
+    dist: string;
+    spec: string;
+    role: string;
+    coords: string;
+  }> = [
+    { code: "α UMa", name: "天枢", mag: "1.79 mag", dist: "123 ly", spec: "K0 III", role: "斗魁首星", coords: "RA 11h03m · DEC +61°45′" },
+    { code: "β UMa", name: "天璇", mag: "2.37 mag", dist: "79.7 ly", spec: "A1 V", role: "指极双星", coords: "RA 11h01m · DEC +56°22′" },
+    { code: "γ UMa", name: "天玑", mag: "2.44 mag", dist: "83.2 ly", spec: "A0 Ve", role: "斗底南枢", coords: "RA 11h53m · DEC +53°41′" },
+    { code: "δ UMa", name: "天权", mag: "3.31 mag", dist: "80.5 ly", spec: "A3 V", role: "斗柄枢纽", coords: "RA 12h15m · DEC +57°01′" },
+    { code: "ε UMa", name: "玉衡", mag: "1.77 mag", dist: "82.6 ly", spec: "A1 IIIp", role: "北斗最亮", coords: "RA 12h54m · DEC +55°57′" },
+    { code: "ζ UMa", name: "开阳", mag: "2.23 mag", dist: "82.9 ly", spec: "A2 V", role: "光学双星", coords: "RA 13h23m · DEC +54°55′" },
+    { code: "η UMa", name: "摇光", mag: "1.86 mag", dist: "103.9 ly", spec: "B3 V", role: "斗柄之末", coords: "RA 13h47m · DEC +49°18′" },
+  ];
+  const dipperRawPoints: ReadonlyArray<readonly [number, number]> = [
+    [74, 50], [54, 96], [88, 132], [156, 152], [226, 126], [298, 100], [362, 66],
+  ];
+  let dipperUid = 0;
+
+  const fillDipperDoc = (index: number) => {
+    const card = dipperPanel?.querySelector<HTMLElement>(".dp-card");
+    const docEl = card?.querySelector<HTMLElement>(".dp-doc");
+    if (!card || !docEl) return;
+    const doc = recentDocs[index];
+    const slotLabel = `LOG · #0${index + 1}`;
+    docEl.classList.toggle("nil", !doc);
+    if (doc) {
+      const metaRight = doc.date || doc.tag || "技术学习记录";
+      docEl.innerHTML =
+        `<div class="dp-doc-top">` +
+          `<span class="dp-doc-tag">${slotLabel}</span>` +
+          `<span class="dp-doc-meta">${escapeSearchHtml(metaRight)}</span>` +
+        `</div>` +
+        `<div class="dp-doc-main">` +
+          `<div class="dp-doc-copy">` +
+            `<span class="dp-doc-title">${escapeSearchHtml(doc.title)}</span>` +
+            `<span class="dp-doc-excerpt">${escapeSearchHtml(doc.excerpt || "点击进入星历文章详情，阅读完整技术记录。")}</span>` +
+          `</div>` +
+          `<a href="${escapeSearchHtml(doc.href)}" class="dp-go">飞往查看 <b>→</b></a>` +
+        `</div>`;
+    } else {
+      docEl.innerHTML =
+        `<div class="dp-doc-top">` +
+          `<span class="dp-doc-tag null">${slotLabel}</span>` +
+          `<span class="dp-doc-meta">星轨待点亮</span>` +
+        `</div>` +
+        `<div class="dp-doc-main">` +
+          `<div class="dp-doc-copy">` +
+            `<span class="dp-doc-title dim">此星位尚待新篇落笔</span>` +
+            `<span class="dp-doc-excerpt">前往技术学习归档，浏览已发布的全部星历笔记。</span>` +
+          `</div>` +
+          `<a href="/moments/tech/" class="dp-go">前往归档 <b>→</b></a>` +
+        `</div>`;
+    }
   };
-  let recentDocsCancelled=false;
-  void fetch("/api/search/",{cache:"force-cache"}).then(response=>response.ok?response.json():null).then((payload:{entries?:Array<{type?:string;slug?:string;title?:string}>}|null)=>{
-    if(recentDocsCancelled||!Array.isArray(payload?.entries))return;
-    recentDocs=payload.entries.filter(entry=>entry.type==="article"&&entry.slug&&entry.title).slice(0,7).map(entry=>({title:entry.title!,href:`/moments/tech/${entry.slug}/`}));
-    fillDipperDoc(activeDipper);
-  }).catch(()=>{});
-  const selectDipper=(index:number)=>{
-    if(index===activeDipper)return;
-    activeDipper=index;
-    dipperStars.forEach((item,i)=>item.classList.toggle("active",i===index));
-    const selected=dipperStars[index];
-    if(dipperCursor && selected){dipperCursor.style.transform=selected.style.transform;dipperCursor.style.setProperty("--accent",selected.style.getPropertyValue("--star"));}
-    if(!dipperPanel)return;
-    const swap=++dipperSwap;
+
+  const enhanceDipperCard = (card: HTMLElement | null, index: number) => {
+    if (!card) return;
+    const info = dipperAstro[index] ?? dipperAstro[0];
+    const accent = card.style.getPropertyValue("--ec").trim() || "#9ad4ff";
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // 1) Add compact star-index pill to the right of .dp-head
+    const head = card.querySelector<HTMLElement>(".dp-head");
+    if (head && !head.querySelector(".dp-index-pill")) {
+      const pill = document.createElement("span");
+      pill.className = "dp-index-pill";
+      pill.innerHTML = `<i></i>星位 ${index + 1} / 7`;
+      head.append(pill);
+    }
+
+    // 2) Inject real astronomical telemetry + miniature Dipper lock-on observatory between .dp-brief and .dp-parts
+    const brief = card.querySelector<HTMLElement>(".dp-brief");
+    card.querySelector(".dp-telemetry")?.remove();
+    card.querySelector(".dp-observatory")?.remove();
+
+    const telemetry = document.createElement("div");
+    telemetry.className = "dp-telemetry";
+    telemetry.innerHTML =
+      `<div class="dp-stat"><span>视星等</span><strong>${info.mag}</strong></div>` +
+      `<div class="dp-stat"><span>距地球</span><strong>${info.dist}</strong></div>` +
+      `<div class="dp-stat"><span>光谱 · 方位</span><strong>${info.spec} · ${info.role}</strong></div>`;
+
+    const W = 360;
+    const H = 124;
+    const padX = 42;
+    const padY = 24;
+    const xs = dipperRawPoints.map(([x]) => x);
+    const ys = dipperRawPoints.map(([, y]) => y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const scale = Math.min((W - padX * 2) / (maxX - minX), (H - padY * 2) / (maxY - minY));
+    const offsetX = (W - (maxX - minX) * scale) * 0.5;
+    const offsetY = (H - (maxY - minY) * scale) * 0.5;
+    const pts = dipperRawPoints.map(([x, y]) => [
+      Number((offsetX + (x - minX) * scale).toFixed(2)),
+      Number((offsetY + (y - minY) * scale).toFixed(2)),
+    ]);
+
+    const pathD = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`).join(" ");
+    const backPts = [...pts].reverse().slice(1);
+    const loopPathD = `${pathD} ${backPts.map(([x, y]) => `L ${x} ${y}`).join(" ")}`;
+    let totalLen = 0;
+    for (let i = 1; i < pts.length; i++) {
+      totalLen += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    const pathLen = Math.max(60, Math.round(totalLen));
+    const [ax, ay] = pts[index] ?? pts[0];
+
+    const seed = (index + 1) * 97;
+    const bgStars = Array.from({ length: 24 }, (_, i) => {
+      const h1 = Math.sin((i + 1) * 14.37 + seed) * 43758.5453;
+      const h2 = Math.sin((i + 1) * 69.11 + seed * 1.5) * 19341.1234;
+      const h3 = Math.sin((i + 1) * 33.77 + seed * 0.8) * 9182.771;
+      const x = (8 + (h1 - Math.floor(h1)) * (W - 16)).toFixed(1);
+      const y = (8 + (h2 - Math.floor(h2)) * (H - 16)).toFixed(1);
+      const r = (0.5 + (h3 - Math.floor(h3)) * 1.05).toFixed(2);
+      const delay = ((i * 0.35) % 3.2).toFixed(2);
+      const dur = (2.3 + (i % 4) * 0.55).toFixed(2);
+      return `<circle cx="${x}" cy="${y}" r="${r}" class="zd-bgstar" style="animation-delay:${delay}s;animation-duration:${dur}s"/>`;
+    }).join("");
+
+    const uid = ++dipperUid;
+    const starNodes = pts.map(([x, y], i) => {
+      if (i !== index) {
+        return `<g class="dp-mini-node">` +
+          `<circle cx="${x}" cy="${y}" r="5.5" class="dp-mini-halo"/>` +
+          `<circle cx="${x}" cy="${y}" r="2.1" class="dp-mini-core"/>` +
+        `</g>`;
+      }
+      const flare = 10;
+      const crossD = `M ${x} ${y - flare} L ${x + 1.1} ${y - 1.1} L ${x + flare} ${y} L ${x + 1.1} ${y + 1.1} L ${x} ${y + flare} L ${x - 1.1} ${y + 1.1} L ${x - flare} ${y} L ${x - 1.1} ${y - 1.1} Z`;
+      const labelY = y > H * 0.58 ? y - 16 : y + 21;
+      return `<g class="dp-mini-active" style="--sx:${x}px;--sy:${y}px">` +
+        `<circle cx="${x}" cy="${y}" r="18" class="dp-lock-ring"/>` +
+        `<circle cx="${x}" cy="${y}" r="11" class="zd-star-ripple"/>` +
+        `<circle cx="${x}" cy="${y}" r="12" fill="url(#dp-star-${uid})" class="zd-star-halo"/>` +
+        `<path d="${crossD}" class="zd-star-cross"/>` +
+        `<circle cx="${x}" cy="${y}" r="3.1" class="zd-skycore"/>` +
+        `<text x="${x}" y="${labelY}" text-anchor="middle" class="dp-mini-label">${info.name} ${info.code.split(" ")[0]}</text>` +
+      `</g>`;
+    }).join("");
+
+    const cometMarkup = reduceMotion
+      ? ""
+      : `<circle r="2.8" fill="#ffffff" filter="url(#dp-glow-${uid})" class="zd-comet"><animateMotion dur="7s" repeatCount="indefinite" path="${loopPathD}"/></circle>` +
+        `<circle r="6.5" fill="${accent}" opacity="0.4" class="zd-comet-aura"><animateMotion dur="7s" repeatCount="indefinite" path="${loopPathD}"/></circle>`;
+
+    const observatory = document.createElement("div");
+    observatory.className = "dp-observatory";
+    observatory.innerHTML =
+      `<div class="dp-obs-head">` +
+        `<span class="dp-obs-title">✦ 北斗星轨 · 星位锁定</span>` +
+        `<span class="dp-obs-coord">${info.coords}</span>` +
+      `</div>` +
+      `<svg class="dp-sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${info.name}在北斗七星中的位置">` +
+        `<defs>` +
+          `<radialGradient id="dp-neb-${uid}" cx="50%" cy="50%" r="55%">` +
+            `<stop offset="0%" stop-color="${accent}" stop-opacity="0.34"/>` +
+            `<stop offset="55%" stop-color="${accent}" stop-opacity="0.08"/>` +
+            `<stop offset="100%" stop-color="${accent}" stop-opacity="0"/>` +
+          `</radialGradient>` +
+          `<radialGradient id="dp-star-${uid}" cx="50%" cy="50%" r="50%">` +
+            `<stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>` +
+            `<stop offset="34%" stop-color="${accent}" stop-opacity="0.6"/>` +
+            `<stop offset="100%" stop-color="${accent}" stop-opacity="0"/>` +
+          `</radialGradient>` +
+          `<filter id="dp-glow-${uid}" x="-60%" y="-60%" width="220%" height="220%">` +
+            `<feGaussianBlur stdDeviation="2.4" result="blur"/>` +
+            `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+          `</filter>` +
+        `</defs>` +
+        `<circle cx="${ax}" cy="${ay}" r="68" fill="url(#dp-neb-${uid})" class="dp-nebula"/>` +
+        `<g class="dp-reticle" aria-hidden="true">` +
+          `<line x1="16" y1="${ay}" x2="${W - 16}" y2="${ay}" class="zd-axis"/>` +
+          `<line x1="${ax}" y1="10" x2="${ax}" y2="${H - 10}" class="zd-axis"/>` +
+        `</g>` +
+        `<g aria-hidden="true">${bgStars}</g>` +
+        `<path d="${pathD}" class="zd-skyline-aura" filter="url(#dp-glow-${uid})"/>` +
+        `<path d="${pathD}" class="zd-skyline-draw" style="--path-len:${pathLen}"/>` +
+        `<path d="${pathD}" class="zd-skyline-flow"/>` +
+        cometMarkup +
+        `<g>${starNodes}</g>` +
+      `</svg>`;
+
+    if (brief) {
+      brief.after(telemetry, observatory);
+    } else {
+      card.append(telemetry, observatory);
+    }
+
+    fillDipperDoc(index);
+  };
+
+  enhanceDipperCard(dipperPanel?.querySelector<HTMLElement>(".dp-card") ?? null, activeDipper);
+
+  let recentDocsCancelled = false;
+  void fetch("/api/search/", { cache: "force-cache" })
+    .then(response => (response.ok ? response.json() : null))
+    .then((payload: { entries?: Array<{ type?: string; slug?: string; title?: string; summary?: string; bodyMd?: string; tags?: string[]; publishedAt?: string }> } | null) => {
+      if (recentDocsCancelled || !Array.isArray(payload?.entries)) return;
+      recentDocs = payload.entries
+        .filter(entry => entry.type === "article" && entry.slug && entry.title)
+        .slice(0, 7)
+        .map(entry => {
+          const cleanBody = entry.bodyMd ? stripMarkdown(entry.bodyMd) : "";
+          const rawSummary = (entry.summary ?? "").trim();
+          const excerptSource = rawSummary.length >= 6 ? rawSummary : cleanBody || rawSummary;
+          const excerpt = excerptSource.length > 54 ? `${excerptSource.slice(0, 54)}…` : excerptSource;
+          const date = typeof entry.publishedAt === "string" ? entry.publishedAt.slice(0, 10) : "";
+          const tag = Array.isArray(entry.tags) && entry.tags.length > 0 ? `#${entry.tags[0]}` : "";
+          return {
+            title: entry.title!,
+            href: `/moments/tech/${entry.slug}/`,
+            excerpt,
+            date,
+            tag,
+          };
+        });
+      fillDipperDoc(activeDipper);
+    })
+    .catch(() => {});
+  const selectDipper = (index: number) => {
+    if (index === activeDipper) return;
+    activeDipper = index;
+    dipperStars.forEach((item, i) => item.classList.toggle("active", i === index));
+    const selected = dipperStars[index];
+    if (dipperCursor && selected) {
+      dipperCursor.style.transform = selected.style.transform;
+      dipperCursor.style.setProperty("--accent", selected.style.getPropertyValue("--star"));
+    }
+    if (!dipperPanel) return;
+    const swap = ++dipperSwap;
     dipperAnimation?.cancel();
-    const nextCard=dipperStates[index].replace(/\sdip-swap-[^"\s]+/g, "");
-    const oldCard=dipperPanel.querySelector<HTMLElement>(".dp-card");
-    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||!oldCard){dipperPanel.innerHTML=nextCard;fillDipperDoc(index);return;}
-    const leave=oldCard.animate(
-      [{opacity:1,transform:"translate(0) scale(1)"},{opacity:0,transform:"translate(-14px) scale(.985)"}],
-      {duration:300,easing:"ease"},
+    const nextCard = dipperStates[index].replace(/\sdip-swap-[^"\s]+/g, "");
+    const oldCard = dipperPanel.querySelector<HTMLElement>(".dp-card");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !oldCard) {
+      dipperPanel.innerHTML = nextCard;
+      enhanceDipperCard(dipperPanel.querySelector<HTMLElement>(".dp-card"), index);
+      return;
+    }
+    const leave = oldCard.animate(
+      [{ opacity: 1, transform: "translate(0) scale(1)" }, { opacity: 0, transform: "translate(-14px) scale(.985)" }],
+      { duration: 300, easing: "ease" },
     );
-    dipperAnimation=leave;
-    void leave.finished.then(()=>{
-      if(swap!==dipperSwap)return;
-      dipperPanel.innerHTML=nextCard;
-      fillDipperDoc(index);
-      const newCard=dipperPanel.querySelector<HTMLElement>(".dp-card");
-      if(!newCard)return;
-      const enter=newCard.animate(
-        [{opacity:0,transform:"translate(22px) scale(.98)"},{opacity:1,transform:"translate(0) scale(1)"}],
-        {duration:300,easing:"ease"},
+    dipperAnimation = leave;
+    void leave.finished.then(() => {
+      if (swap !== dipperSwap) return;
+      dipperPanel.innerHTML = nextCard;
+      const newCard = dipperPanel.querySelector<HTMLElement>(".dp-card");
+      if (!newCard) return;
+      enhanceDipperCard(newCard, index);
+      const enter = newCard.animate(
+        [{ opacity: 0, transform: "translate(22px) scale(.98)" }, { opacity: 1, transform: "translate(0) scale(1)" }],
+        { duration: 300, easing: "ease" },
       );
-      dipperAnimation=enter;
-      void enter.finished.then(()=>{if(swap===dipperSwap)dipperAnimation=null;}).catch(()=>{});
-    }).catch(()=>{});
+      dipperAnimation = enter;
+      void enter.finished.then(() => { if (swap === dipperSwap) dipperAnimation = null; }).catch(() => {});
+    }).catch(() => {});
   };
   const dipperListeners=dipperStars.map((item,index)=>{const click=()=>selectDipper(index);const key=(e:KeyboardEvent)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();click();}};item.addEventListener("click",click);item.addEventListener("keydown",key);return()=>{item.removeEventListener("click",click);item.removeEventListener("keydown",key);};});
   const zodiacIcons=Array.from(container.querySelectorAll<SVGGElement>(".zod-icn"));
@@ -166,6 +384,123 @@ function paintGalaxy(container: HTMLElement) {
     playZodiacTone("sine",784,.24,.09,.16);
     playZodiacTone("sine",1568,.3,.03,.24);
   };
+  let skyUid = 0;
+  const enhanceZodiacSky = (card: HTMLElement | null, signIndex: number) => {
+    const svg = card?.querySelector<SVGSVGElement>(".zd-sky");
+    if (!svg || !card) return;
+    const poly = svg.querySelector<SVGPolylineElement>(".zd-skyline");
+    const rawPoints = (poly?.getAttribute("points") || "")
+      .trim()
+      .split(/\s+/)
+      .map(pair => pair.split(",").map(Number))
+      .filter(pair => pair.length === 2 && Number.isFinite(pair[0]) && Number.isFinite(pair[1]));
+    if (rawPoints.length < 2) return;
+
+    const accent = card.style.getPropertyValue("--ec").trim() || "#ffd98a";
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const W = 360;
+    const H = 152;
+    const padX = 58;
+    const padY = 28;
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [x, y] of rawPoints) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const spanX = Math.max(12, maxX - minX);
+    const spanY = Math.max(12, maxY - minY);
+    const scale = Math.min((W - padX * 2) / spanX, (H - padY * 2) / spanY, 4.2);
+    const drawnW = spanX * scale;
+    const drawnH = spanY * scale;
+    const offsetX = (W - drawnW) * 0.5;
+    const offsetY = (H - drawnH) * 0.5;
+
+    const pts = rawPoints.map(([x, y]) => [
+      Number((offsetX + (x - minX) * scale).toFixed(2)),
+      Number((offsetY + (y - minY) * scale).toFixed(2)),
+    ]);
+
+    const pathD = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`).join(" ");
+    const backPts = [...pts].reverse().slice(1);
+    const loopPathD = `${pathD} ${backPts.map(([x, y]) => `L ${x} ${y}`).join(" ")}`;
+    let totalLen = 0;
+    for (let i = 1; i < pts.length; i++) {
+      totalLen += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    const pathLen = Math.max(40, Math.round(totalLen));
+
+    // Deterministic background twinkling starfield seeded by signIndex
+    const seed = (signIndex + 1) * 137;
+    const bgStars = Array.from({ length: 30 }, (_, i) => {
+      const h1 = Math.sin((i + 1) * 12.9898 + seed) * 43758.5453;
+      const h2 = Math.sin((i + 1) * 78.233 + seed * 1.7) * 19341.1234;
+      const h3 = Math.sin((i + 1) * 39.425 + seed * 0.9) * 9182.771;
+      const x = (8 + (h1 - Math.floor(h1)) * (W - 16)).toFixed(1);
+      const y = (8 + (h2 - Math.floor(h2)) * (H - 16)).toFixed(1);
+      const r = (0.55 + (h3 - Math.floor(h3)) * 1.15).toFixed(2);
+      const delay = ((i * 0.37) % 3.6).toFixed(2);
+      const dur = (2.4 + (i % 5) * 0.55).toFixed(2);
+      return `<circle cx="${x}" cy="${y}" r="${r}" class="zd-bgstar" style="animation-delay:${delay}s;animation-duration:${dur}s"/>`;
+    }).join("");
+
+    const uid = ++skyUid;
+    const starNodes = pts.map(([x, y], i) => {
+      const major = i === 0 || i === pts.length - 1 || i === Math.floor(pts.length / 2);
+      const flare = major ? 10.5 : 7;
+      const coreR = major ? 2.9 : 2.2;
+      const haloR = major ? 11.5 : 8.5;
+      const delay = (i * 0.42).toFixed(2);
+      const crossD = `M ${x} ${y - flare} L ${x + 1.15} ${y - 1.15} L ${x + flare} ${y} L ${x + 1.15} ${y + 1.15} L ${x} ${y + flare} L ${x - 1.15} ${y + 1.15} L ${x - flare} ${y} L ${x - 1.15} ${y - 1.15} Z`;
+      return `<g class="zd-star${major ? " is-major" : ""}" style="--sd:${delay}s;--sx:${x}px;--sy:${y}px">` +
+        `<circle cx="${x}" cy="${y}" r="${haloR}" class="zd-star-ripple"/>` +
+        `<circle cx="${x}" cy="${y}" r="${haloR}" fill="url(#zd-star-${uid})" class="zd-star-halo"/>` +
+        `<path d="${crossD}" class="zd-star-cross"/>` +
+        `<circle cx="${x}" cy="${y}" r="${coreR}" class="zd-skycore"/>` +
+        `<circle cx="${x}" cy="${y}" r="14" class="zd-star-hit"/>` +
+        `</g>`;
+    }).join("");
+
+    const cometMarkup = reduceMotion
+      ? ""
+      : `<circle r="3.2" fill="#ffffff" filter="url(#zd-glow-${uid})" class="zd-comet"><animateMotion dur="6.2s" repeatCount="indefinite" path="${loopPathD}"/></circle>` +
+        `<circle r="7.5" fill="${accent}" opacity="0.45" class="zd-comet-aura"><animateMotion dur="6.2s" repeatCount="indefinite" path="${loopPathD}"/></circle>`;
+
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.innerHTML =
+      `<defs>` +
+        `<radialGradient id="zd-neb-${uid}" cx="50%" cy="50%" r="55%">` +
+          `<stop offset="0%" stop-color="${accent}" stop-opacity="0.32"/>` +
+          `<stop offset="52%" stop-color="${accent}" stop-opacity="0.09"/>` +
+          `<stop offset="100%" stop-color="${accent}" stop-opacity="0"/>` +
+        `</radialGradient>` +
+        `<radialGradient id="zd-star-${uid}" cx="50%" cy="50%" r="50%">` +
+          `<stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>` +
+          `<stop offset="32%" stop-color="${accent}" stop-opacity="0.58"/>` +
+          `<stop offset="100%" stop-color="${accent}" stop-opacity="0"/>` +
+        `</radialGradient>` +
+        `<filter id="zd-glow-${uid}" x="-60%" y="-60%" width="220%" height="220%">` +
+          `<feGaussianBlur stdDeviation="2.6" result="blur"/>` +
+          `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+        `</filter>` +
+      `</defs>` +
+      `<ellipse cx="${(W * 0.5).toFixed(0)}" cy="${(H * 0.5).toFixed(0)}" rx="152" ry="62" fill="url(#zd-neb-${uid})" class="zd-nebula"/>` +
+      `<g class="zd-reticle" aria-hidden="true">` +
+        `<circle cx="${W / 2}" cy="${H / 2}" r="60" class="zd-arc"/>` +
+        `<circle cx="${W / 2}" cy="${H / 2}" r="96" class="zd-arc is-outer"/>` +
+        `<line x1="20" y1="${H / 2}" x2="${W - 20}" y2="${H / 2}" class="zd-axis"/>` +
+      `</g>` +
+      `<g class="zd-bgstars" aria-hidden="true">${bgStars}</g>` +
+      (reduceMotion ? "" : `<line x1="28" y1="18" x2="86" y2="42" class="zd-shoot"/>`) +
+      `<path d="${pathD}" class="zd-skyline-aura" filter="url(#zd-glow-${uid})"/>` +
+      `<path d="${pathD}" class="zd-skyline-draw" style="--path-len:${pathLen}"/>` +
+      `<path d="${pathD}" class="zd-skyline-flow"/>` +
+      cometMarkup +
+      `<g class="zd-stars">${starNodes}</g>`;
+  };
   const updateZodiacHub=(index:number)=>{
     const hub=container.querySelector<HTMLElement>(".zod-hub");
     if(hub)hub.outerHTML=zodiacStates[index].hub;
@@ -183,9 +518,13 @@ function paintGalaxy(container: HTMLElement) {
     if(showCard&&index!==cardZodiac){
       cardZodiac=index;
       const card=container.querySelector<HTMLElement>(".zd-card");
-      if(card)card.outerHTML=zodiacStates[index].card;
+      if(card){
+        card.outerHTML=zodiacStates[index].card;
+        enhanceZodiacSky(container.querySelector<HTMLElement>(".zd-card"),index);
+      }
     }
   };
+  enhanceZodiacSky(container.querySelector<HTMLElement>(".zd-card"),cardZodiac);
   const showPassingZodiac=(index:number,now:number)=>{
     if(index===passingZodiac)return;
     passingZodiac=index;

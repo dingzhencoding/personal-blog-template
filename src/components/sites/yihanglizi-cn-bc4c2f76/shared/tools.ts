@@ -1,5 +1,5 @@
 import sourceTools from "./tools-data.json";
-import { enhancePageEnter } from "@/lib/page-enter";
+import { enhanceBlogSwarm } from "@/components/content/blog-swarm";
 
 type Tool = (typeof sourceTools)[number];
 type IconName = Tool["features"][number]["icon"] | Tool["runtime"][number]["icon"] |
@@ -75,180 +75,9 @@ function renderMarquee(): string {
   </div>`;
 }
 
-function mountToolsGalaxy(stage: HTMLElement, canvas: HTMLCanvasElement): () => void {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return () => {};
-
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const count = window.innerWidth < 700 ? 780 : 1550;
-
-  type StarParticle = {
-    x: number;
-    y: number;
-    z: number;
-    size: number;
-    colorIdx: number;
-    phase: number;
-    alpha: number;
-  };
-
-  // Precompute spherical starburst cluster with bright dense core & swirling stardust halo
-  const particles: StarParticle[] = [];
-  for (let i = 0; i < count; i++) {
-    const u = Math.random();
-    const v = Math.random();
-    const theta = u * Math.PI * 2;
-    const phi = Math.acos(2 * v - 1);
-    // Concentrate particles toward the luminous center, tapering smoothly outward
-    const radius = Math.pow(Math.random(), 0.72);
-    const x = radius * Math.sin(phi) * Math.cos(theta);
-    const y = radius * Math.cos(phi) * 0.94;
-    const z = radius * Math.sin(phi) * Math.sin(theta);
-    const nearCore = 1 - radius;
-    particles.push({
-      x,
-      y,
-      z,
-      size: 0.75 + Math.random() * 1.55 + nearCore * 0.55,
-      colorIdx: i % 5,
-      phase: Math.random() * Math.PI * 2,
-      alpha: 0.32 + Math.random() * 0.58 + nearCore * 0.15,
-    });
-  }
-
-  const readPalette = () => {
-    const cyber = document.documentElement.dataset.docTheme === "cyber";
-    return cyber
-      ? {
-          dots: ["#fff6e3", "#ffbe3b", "#ff7f36", "#ffd98c", "#ff9d66"],
-          core0: "rgba(255, 246, 224, 0.55)",
-          core1: "rgba(255, 174, 42, 0.22)",
-          core2: "rgba(255, 107, 38, 0.06)",
-        }
-      : {
-          dots: ["#ffffff", "#d4b6ff", "#f596ca", "#78e2ff", "#ffe2a6"],
-          core0: "rgba(255, 248, 255, 0.62)",
-          core1: "rgba(189, 146, 255, 0.24)",
-          core2: "rgba(104, 176, 255, 0.07)",
-        };
-  };
-
-  let palette = readPalette();
-  let width = 1;
-  let height = 1;
-  let dpr = 1;
-  let visible = true;
-  let raf = 0;
-  let lastFrame = 0;
-  let angle = 0;
-
-  const drawFrame = (now: number) => {
-    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.06) : 1 / 30;
-    lastFrame = now;
-    if (!reduceMotion) angle += dt * 0.11;
-
-    ctx.clearRect(0, 0, width, height);
-
-    const cx = width * 0.5;
-    const cy = height * 0.54;
-    const scale = Math.min(width * 0.34, height * 0.52);
-
-    // Central luminous supernova bloom
-    const glowR = scale * 0.92;
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowR);
-    grad.addColorStop(0, palette.core0);
-    grad.addColorStop(0.22, palette.core1);
-    grad.addColorStop(0.58, palette.core2);
-    grad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Rotate and project 3D stardust particles
-    const cosY = Math.cos(angle);
-    const sinY = Math.sin(angle);
-    const tilt = 0.22;
-    const cosX = Math.cos(tilt);
-    const sinX = Math.sin(tilt);
-    const t = now * 0.0018;
-
-    for (let i = 0; i < count; i++) {
-      const p = particles[i];
-      const rx = p.x * cosY - p.z * sinY;
-      const rz0 = p.x * sinY + p.z * cosY;
-      const ry = p.y * cosX - rz0 * sinX;
-      const rz = p.y * sinX + rz0 * cosX;
-
-      const depth = 2.4 / (2.4 - rz * 0.85);
-      const sx = cx + rx * scale * depth;
-      const sy = cy + ry * scale * depth;
-      if (sx < -4 || sx > width + 4 || sy < -4 || sy > height + 4) continue;
-
-      const twinkle = reduceMotion ? 1 : 0.72 + 0.28 * Math.sin(t + p.phase);
-      const alpha = Math.min(1, p.alpha * twinkle * (0.55 + depth * 0.35));
-      const r = Math.max(0.6, p.size * depth * 0.72);
-
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = palette.dots[p.colorIdx];
-      ctx.beginPath();
-      ctx.arc(sx, sy, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  };
-
-  const resize = () => {
-    const rect = stage.getBoundingClientRect();
-    if (rect.width < 2 || rect.height < 2) return;
-    width = rect.width;
-    height = rect.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawFrame(performance.now());
-  };
-
-  const tick = (now: number) => {
-    raf = window.requestAnimationFrame(tick);
-    if (document.hidden || !visible || now - lastFrame < 1000 / 30) return;
-    drawFrame(now);
-  };
-
-  const onTheme = () => {
-    palette = readPalette();
-    drawFrame(performance.now());
-  };
-
-  const ro = new ResizeObserver(resize);
-  ro.observe(stage);
-  const io = new IntersectionObserver(
-    (entries) => {
-      visible = entries[0]?.isIntersecting ?? true;
-    },
-    { rootMargin: "120px 0px" },
-  );
-  io.observe(stage);
-  window.addEventListener("clone:theme-change", onTheme);
-
-  resize();
-  if (!reduceMotion) {
-    raf = window.requestAnimationFrame(tick);
-  }
-
-  return () => {
-    window.cancelAnimationFrame(raf);
-    ro.disconnect();
-    io.disconnect();
-    window.removeEventListener("clone:theme-change", onTheme);
-  };
-}
-
 function renderList(): string {
   return `<section ${scope}>
     <header class="hero tools-showcase" data-enter-hero ${scope}>
-      <canvas class="tm-galaxy" aria-hidden="true" ${scope}></canvas>
       <div class="page-aurora" aria-hidden="true" ${scope}><i ${scope}></i><i ${scope}></i><i ${scope}></i></div>
       <div class="hero-badge" data-reveal ${scope}>国产 AI 编程工具 · ${tools.length} 款精选</div>
       <h1 class="hero-title" data-reveal ${scope}>国产 AI 编程 Agent 薅羊毛指南</h1>
@@ -306,25 +135,20 @@ export function enhanceTools(root: HTMLElement): () => void {
   };
 
   let disposeReveal: () => void = () => {};
-  let disposeGalaxy: () => void = () => {};
-  const reveal = () => { disposeReveal(); disposeReveal = enhancePageEnter(host); };
-  const showList = () => {
+  const reveal = () => { disposeReveal(); disposeReveal = enhanceBlogSwarm(host); };
+  const showList = (scrollTop = true) => {
     selected = -1;
-    disposeGalaxy();
+    disposeReveal();
     host.innerHTML = renderList();
-    const stage = host.querySelector<HTMLElement>(".tools-showcase");
-    const canvas = stage?.querySelector<HTMLCanvasElement>(".tm-galaxy");
-    disposeGalaxy = stage && canvas ? mountToolsGalaxy(stage, canvas) : () => {};
+    if (scrollTop) window.scrollTo({ top: 0, behavior: "auto" });
     reveal();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const showDetail = (index: number) => {
     selected = (index + tools.length) % tools.length;
-    disposeGalaxy();
-    disposeGalaxy = () => {};
+    disposeReveal();
     host.innerHTML = renderDetail(tools[selected], selected);
+    window.scrollTo({ top: 0, behavior: "auto" });
     reveal();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const onClick = (event: Event) => {
     const target = event.target as Element;
@@ -334,7 +158,7 @@ export function enhanceTools(root: HTMLElement): () => void {
     }
     const card = target.closest<HTMLElement>("[data-tool-index]");
     if (card) return showDetail(Number(card.dataset.toolIndex));
-    if (target.closest("[data-tools-back]")) return showList();
+    if (target.closest("[data-tools-back]")) return showList(true);
     const pager = target.closest<HTMLElement>("[data-tools-page]");
     if (pager) showDetail(Number(pager.dataset.toolsPage));
   };
@@ -343,7 +167,7 @@ export function enhanceTools(root: HTMLElement): () => void {
     if (card && card.tagName !== "BUTTON" && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       showDetail(Number(card.dataset.toolIndex));
-    } else if (selected >= 0 && event.key === "Escape") showList();
+    } else if (selected >= 0 && event.key === "Escape") showList(true);
   };
   const onIntent = (event: Event) => {
     const card = (event.target as Element).closest<HTMLElement>("[data-tool-index]");
@@ -354,9 +178,8 @@ export function enhanceTools(root: HTMLElement): () => void {
   host.addEventListener("keydown", onKeyDown);
   host.addEventListener("pointerover", onIntent);
   host.addEventListener("focusin", onIntent);
-  showList();
+  showList(false);
   return () => {
-    disposeGalaxy();
     disposeReveal();
     host.removeEventListener("click", onClick);
     host.removeEventListener("keydown", onKeyDown);

@@ -26,7 +26,12 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: site.name, description: site.description, images: [site.shareImage] },
 };
 
-export const viewport: Viewport = { themeColor: site.themeColor };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: site.themeColor,
+};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const fontBootstrap = `(${bootstrapOptionalFont.toString()})("/sites/yihanglizi-cn-bc4c2f76/root-8a5edab2/assets/inter.woff2");`;

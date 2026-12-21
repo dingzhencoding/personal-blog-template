@@ -12,7 +12,7 @@ const ICON_ROOT = "/sites/yihanglizi-cn-bc4c2f76/shared/tools-app/assets/icons/"
 
 const AGENTS: readonly SwarmAgent[] = [
   { name: "Trae", mark: "T", icon: `${ICON_ROOT}trae-cn.webp`, color: "#22d3ee", bg: "#0c1d24" },
-  { name: "Kimi", mark: "K", icon: `${ICON_ROOT}kimi-code.webp`, color: "#a78bfa", bg: "#191229" },
+  { name: "Kimi", mark: "K", icon: `${ICON_ROOT}kimi-work.webp`, color: "#a78bfa", bg: "#191229" },
   { name: "MiniMax", mark: "M", icon: `${ICON_ROOT}minimax-code.webp`, color: "#60a5fa", bg: "#0f1a2d" },
   { name: "ZCode", mark: "Z", icon: `${ICON_ROOT}zcode.webp`, color: "#fbbf24", bg: "#231a0a" },
   { name: "Qoder", mark: "Q", icon: `${ICON_ROOT}qoder-cn.webp`, color: "#34d399", bg: "#0c2019" },
@@ -57,6 +57,28 @@ function easeInOutQuad(t: number): number {
   return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 }
 
+function neutralizeReveals(root: HTMLElement): void {
+  root.setAttribute("data-swarm-enter", "");
+  const rsRoot = root.matches(".rs") ? root : root.querySelector<HTMLElement>(".rs");
+  if (rsRoot) {
+    rsRoot.setAttribute("data-swarm-enter", "");
+    if (rsRoot.dataset.effects === "on") {
+      rsRoot.dataset.effects = "swarm";
+    }
+  }
+  root.querySelectorAll<HTMLElement>("[data-reveal]").forEach((node) => {
+    node.classList.add("in-view", "is-in");
+  });
+}
+
+function isElementVisible(el: HTMLElement | null): el is HTMLElement {
+  if (!el) return false;
+  const style = window.getComputedStyle(el);
+  if (style.display === "none" || style.visibility === "hidden") return false;
+  const rect = el.getBoundingClientRect();
+  return rect.width >= 18 && rect.height >= 12;
+}
+
 function collectBlogTargets(root: HTMLElement): {
   initial: Array<{ el: HTMLElement; kind: SketchKind }>;
   scrollTargets: Array<{ el: HTMLElement; kind: SketchKind }>;
@@ -67,8 +89,13 @@ function collectBlogTargets(root: HTMLElement): {
 
   const vh = window.innerHeight || 900;
 
+  const findScope = (selector: string): HTMLElement | null =>
+    root.matches(selector) ? root : root.querySelector<HTMLElement>(selector);
+
   const push = (el: HTMLElement | null, kind: SketchKind, bucket: "auto" | "initial" | "scroll" = "auto") => {
     if (!el || seen.has(el)) return;
+    const style = window.getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return;
     const rect = el.getBoundingClientRect();
     if (rect.width < 18 || rect.height < 12) return;
     seen.add(el);
@@ -80,9 +107,107 @@ function collectBlogTargets(root: HTMLElement): {
     }
   };
 
-  // 1) Tech Archive (/moments/tech/)
-  const techRoot = root.querySelector<HTMLElement>(".tech-archive");
-  if (techRoot) {
+  // 1) Home — Starry Observatory (.slh, only when visible)
+  const slhRoot = findScope(".slh");
+  if (isElementVisible(slhRoot)) {
+    push(slhRoot.querySelector<HTMLElement>(".slh-bar"), "frame", "initial");
+    push(slhRoot.querySelector<HTMLElement>(".slh-eyebrow"), "text", "initial");
+    push(slhRoot.querySelector<HTMLElement>(".slh-name"), "text", "initial");
+    push(slhRoot.querySelector<HTMLElement>(".slh-subtitle"), "text", "initial");
+    push(slhRoot.querySelector<HTMLElement>(".slh-desc"), "text", "initial");
+    push(slhRoot.querySelector<HTMLElement>(".slh-actions"), "frame", "initial");
+    push(slhRoot.querySelector<HTMLElement>(".slh-hero-meta"), "frame", "initial");
+    slhRoot.querySelectorAll<HTMLElement>(".slh-sec-title").forEach((el) => push(el, "text"));
+    push(slhRoot.querySelector<HTMLElement>(".galaxy"), "hero");
+    push(slhRoot.querySelector<HTMLElement>(".dipper"), "hero");
+    push(slhRoot.querySelector<HTMLElement>(".zod"), "hero");
+    push(slhRoot.querySelector<HTMLElement>(".slh-foot"), "text");
+  }
+
+  // 2) Home — Cyber Wasteland (.wasteland, only when visible)
+  const cyberRoot = findScope(".wasteland");
+  if (isElementVisible(cyberRoot)) {
+    push(cyberRoot.querySelector<HTMLElement>(".hud-bar"), "frame", "initial");
+    push(cyberRoot.querySelector<HTMLElement>(".hero-ascii"), "text", "initial");
+    push(cyberRoot.querySelector<HTMLElement>(".hero-prompt"), "text", "initial");
+    push(cyberRoot.querySelector<HTMLElement>(".terminal-feed"), "frame", "initial");
+    push(cyberRoot.querySelector<HTMLElement>(".hero-actions"), "frame", "initial");
+    push(cyberRoot.querySelector<HTMLElement>(".hero-right .panel"), "frame", "initial");
+    cyberRoot.querySelectorAll<HTMLElement>(".block-title").forEach((el) => push(el, "text"));
+    cyberRoot.querySelectorAll<HTMLElement>(".quest-card").forEach((card) => push(card, "frame"));
+    push(cyberRoot.querySelector<HTMLElement>(".cyber2048"), "hero");
+    push(cyberRoot.querySelector<HTMLElement>(".ticker"), "frame");
+    push(cyberRoot.querySelector<HTMLElement>(".vim-bar"), "text");
+  }
+
+  // 3) Resume (/resume/)
+  const resumeRoot = findScope(".rs");
+  if (isElementVisible(resumeRoot)) {
+    push(resumeRoot.querySelector<HTMLElement>(".rs-hero"), "hero", "initial");
+    push(resumeRoot.querySelector<HTMLElement>(".rs-eyebrow"), "text", "initial");
+    push(resumeRoot.querySelector<HTMLElement>(".rs-name"), "text", "initial");
+    push(resumeRoot.querySelector<HTMLElement>(".rs-summary"), "text", "initial");
+    push(resumeRoot.querySelector<HTMLElement>(".rs-actions"), "frame", "initial");
+    push(resumeRoot.querySelector<HTMLElement>(".rs-scroll-hint"), "text", "initial");
+    push(resumeRoot.querySelector<HTMLElement>(".rs-pdf-bar"), "frame");
+    push(resumeRoot.querySelector<HTMLElement>(".rs-pdf"), "hero");
+    push(resumeRoot.querySelector<HTMLElement>(".rs-foot"), "text");
+  }
+
+  // 4) Friends (/friends/)
+  const friendsRoot = findScope(".friends-page");
+  if (isElementVisible(friendsRoot)) {
+    push(friendsRoot.querySelector<HTMLElement>(".hero-status"), "frame", "initial");
+    push(friendsRoot.querySelector<HTMLElement>(".hero-prompt"), "text", "initial");
+    push(friendsRoot.querySelector<HTMLElement>(".hero-title"), "text", "initial");
+    push(friendsRoot.querySelector<HTMLElement>(".hero-desc"), "text", "initial");
+    push(friendsRoot.querySelector<HTMLElement>(".hero-hud"), "frame", "initial");
+    push(friendsRoot.querySelector<HTMLElement>(".mast-art-frame"), "frame", "initial");
+    friendsRoot.querySelectorAll<HTMLElement>(".section-head .section-title").forEach((el) => push(el, "text"));
+    push(friendsRoot.querySelector<HTMLElement>(".owner-card"), "frame");
+    friendsRoot.querySelectorAll<HTMLElement>(".friend-card").forEach((card) => push(card, "frame"));
+  }
+
+  // 5) Tools (/tools/ — list & detail views)
+  const toolsRoot = findScope(".tools-root");
+  if (isElementVisible(toolsRoot)) {
+    const detailRoot = toolsRoot.querySelector<HTMLElement>(".detail");
+    if (detailRoot) {
+      push(detailRoot.querySelector<HTMLElement>(".back"), "frame", "initial");
+      push(detailRoot.querySelector<HTMLElement>(".d-hero"), "hero", "initial");
+      push(detailRoot.querySelector<HTMLElement>(".d-hero h1"), "text", "initial");
+      push(detailRoot.querySelector<HTMLElement>(".d-desc"), "text", "initial");
+      push(detailRoot.querySelector<HTMLElement>(".stats"), "frame", "initial");
+      push(detailRoot.querySelector<HTMLElement>(".showcase"), "frame");
+      detailRoot.querySelectorAll<HTMLElement>(".d-section").forEach((sec) => push(sec, "frame"));
+      push(detailRoot.querySelector<HTMLElement>(".pager"), "frame");
+    } else {
+      push(toolsRoot.querySelector<HTMLElement>(".hero-badge"), "text", "initial");
+      push(toolsRoot.querySelector<HTMLElement>(".hero-title"), "text", "initial");
+      push(toolsRoot.querySelector<HTMLElement>(".hero-sub"), "text", "initial");
+      push(toolsRoot.querySelector<HTMLElement>(".tools-marquee"), "hero", "initial");
+      push(toolsRoot.querySelector<HTMLElement>(".tm-cta-wrap"), "frame", "initial");
+      toolsRoot.querySelectorAll<HTMLElement>(".grid > .card").forEach((card) => push(card, "frame"));
+    }
+  }
+
+  // 6) About (/about/)
+  const aboutRoot = findScope(".about-page");
+  if (isElementVisible(aboutRoot)) {
+    push(aboutRoot.querySelector<HTMLElement>(".hero-status"), "frame", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".hero-prompt"), "text", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".hero-name"), "text", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".hero-role"), "text", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".hero-actions"), "frame", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".hero-avatar-frame"), "frame", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".hero-avatar-meta"), "frame", "initial");
+    aboutRoot.querySelectorAll<HTMLElement>(".section-head .section-title").forEach((el) => push(el, "text"));
+    aboutRoot.querySelectorAll<HTMLElement>(".skill-card, .project-card, .contact-card").forEach((card) => push(card, "frame"));
+  }
+
+  // 7) Tech Archive (/moments/tech/)
+  const techRoot = findScope(".tech-archive");
+  if (isElementVisible(techRoot)) {
     push(techRoot.querySelector<HTMLElement>(".tech-archive__hero"), "hero", "initial");
     push(techRoot.querySelector<HTMLElement>(".tech-archive__eyebrow"), "text", "initial");
     push(techRoot.querySelector<HTMLElement>(".tech-archive__hero h1"), "text", "initial");
@@ -95,9 +220,9 @@ function collectBlogTargets(root: HTMLElement): {
     });
   }
 
-  // 2) Life Timeline (/moments/life/)
-  const lifeRoot = root.querySelector<HTMLElement>(".life-timeline");
-  if (lifeRoot) {
+  // 8) Life Timeline (/moments/life/)
+  const lifeRoot = findScope(".life-timeline");
+  if (isElementVisible(lifeRoot)) {
     push(lifeRoot.querySelector<HTMLElement>(".life-timeline__hero"), "hero", "initial");
     push(lifeRoot.querySelector<HTMLElement>(".life-timeline__eyebrow"), "text", "initial");
     push(lifeRoot.querySelector<HTMLElement>(".life-timeline__hero h1"), "text", "initial");
@@ -110,9 +235,9 @@ function collectBlogTargets(root: HTMLElement): {
     });
   }
 
-  // 3) Article Reader (/moments/tech/[slug]/)
-  const readerRoot = root.querySelector<HTMLElement>(".article-reader");
-  if (readerRoot) {
+  // 9) Article Reader (/moments/tech/[slug]/)
+  const readerRoot = findScope(".article-reader");
+  if (isElementVisible(readerRoot)) {
     push(readerRoot.querySelector<HTMLElement>(".article-reader__breadcrumb"), "text", "initial");
     push(readerRoot.querySelector<HTMLElement>(".article-reader__hero"), "hero", "initial");
     push(readerRoot.querySelector<HTMLElement>(".article-reader__hero h1"), "text", "initial");
@@ -132,11 +257,19 @@ function collectBlogTargets(root: HTMLElement): {
 }
 
 export function enhanceBlogSwarm(root: HTMLElement): () => void {
+  // Always neutralize built-in [data-reveal] hiding first (even under reduced-motion)
+  // so no elements stay invisible, blurred, or offset by 22px during geometry reads.
+  neutralizeReveals(root);
+
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     return () => {};
   }
 
+  root.setAttribute("data-swarm-measure", "");
+  void root.offsetHeight;
   const { initial, scrollTargets } = collectBlogTargets(root);
+  root.removeAttribute("data-swarm-measure");
+
   if (initial.length === 0 && scrollTargets.length === 0) {
     return () => {};
   }
@@ -328,6 +461,7 @@ export function enhanceBlogSwarm(root: HTMLElement): () => void {
     raf = 0;
     if (disposed) return;
 
+    const vw = window.innerWidth || 1440;
     const vh = window.innerHeight || 900;
     let leadX = -1;
     let leadY = -1;
@@ -355,6 +489,10 @@ export function enhanceBlogSwarm(root: HTMLElement): () => void {
       const tTotal = tHoldEnd + task.exitMs;
 
       // Always keep box locked to live element coordinates
+      const displayH =
+        task.kind === "hero" && rect.height > vh * 0.92
+          ? Math.max(220, Math.min(rect.height, vh - Math.max(24, rect.top) - 28))
+          : rect.height;
       task.boxEl.style.left = `${rect.left.toFixed(1)}px`;
       task.boxEl.style.top = `${rect.top.toFixed(1)}px`;
 
@@ -368,7 +506,7 @@ export function enhanceBlogSwarm(root: HTMLElement): () => void {
       } else if (t < task.flyMs) {
         const k = easeInOutQuad(t / task.flyMs);
         const arc = Math.sin(k * Math.PI) * 28;
-        const targetX = task.kind === "text" ? rect.left : rect.left;
+        const targetX = rect.left;
         const targetY = task.kind === "text" ? rect.top + rect.height * 0.5 : rect.top;
         cx = task.startX + (targetX - task.startX) * k;
         cy = task.startY + (targetY - task.startY) * k - arc;
@@ -384,12 +522,12 @@ export function enhanceBlogSwarm(root: HTMLElement): () => void {
 
         if (task.kind === "frame" || task.kind === "hero") {
           const curW = Math.max(10, rect.width * k);
-          const curH = Math.max(10, rect.height * k);
+          const curH = Math.max(10, displayH * k);
           task.boxEl.style.width = `${curW.toFixed(1)}px`;
           task.boxEl.style.height = `${curH.toFixed(1)}px`;
-          task.dimEl.textContent = `${Math.round(curW)} × ${Math.round(curH)}`;
+          task.dimEl.textContent = `${Math.round(curW)} × ${Math.round(rect.height * k)}`;
           cx = rect.left + curW;
-          cy = rect.top + curH;
+          cy = Math.min(vh - 28, Math.max(24, rect.top + curH));
 
           // Wireframe holds crisp first, then smoothly dissolves into real visual
           const revealK = k > 0.55 ? (k - 0.55) / 0.45 : 0;
@@ -424,12 +562,12 @@ export function enhanceBlogSwarm(root: HTMLElement): () => void {
           if (task.caretEl) task.caretEl.style.opacity = "0";
         }
         task.boxEl.style.width = `${rect.width.toFixed(1)}px`;
-        task.boxEl.style.height = `${rect.height.toFixed(1)}px`;
+        task.boxEl.style.height = `${displayH.toFixed(1)}px`;
         task.dimEl.textContent = `${Math.round(rect.width)} × ${Math.round(rect.height)}`;
         const hk = (t - tDrawEnd) / task.holdMs;
         task.boxEl.style.opacity = String(Math.max(0.18, 1 - hk * 0.78));
         cx = rect.right;
-        cy = task.kind === "text" ? rect.top + rect.height * 0.55 : rect.bottom;
+        cy = task.kind === "text" ? rect.top + rect.height * 0.55 : Math.min(vh - 28, rect.top + displayH);
       } else if (t < tTotal) {
         if (!task.settled) {
           task.settled = true;
@@ -437,7 +575,7 @@ export function enhanceBlogSwarm(root: HTMLElement): () => void {
         }
         const ek = easeInOutQuad((t - tHoldEnd) / task.exitMs);
         const baseX = rect.right;
-        const baseY = task.kind === "text" ? rect.top + rect.height * 0.55 : rect.bottom;
+        const baseY = task.kind === "text" ? rect.top + rect.height * 0.55 : Math.min(vh - 28, rect.top + displayH);
         cx = baseX + (task.exitX - baseX) * ek;
         cy = baseY + (task.exitY - baseY) * ek;
         cAlpha = Math.max(0, 1 - ek * 1.15);
@@ -449,8 +587,10 @@ export function enhanceBlogSwarm(root: HTMLElement): () => void {
         continue;
       }
 
+      const clampedCx = isCompact ? Math.min(vw - 36, Math.max(8, cx)) : cx;
+      const clampedCy = isCompact ? Math.min(vh - 36, Math.max(66, cy)) : cy;
       task.cursorEl.style.opacity = cAlpha.toFixed(3);
-      task.cursorEl.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+      task.cursorEl.style.transform = `translate3d(${clampedCx.toFixed(1)}px, ${clampedCy.toFixed(1)}px, 0)`;
     }
 
     if (leadX >= 0) {
