@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="cc-bg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#281409"/>
+      <stop offset="100%" stop-color="#110905"/>
+    </linearGradient>
+    <linearGradient id="cc-fg" x1="14" y1="18" x2="50" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fdba74"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#cc-bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#fb923c" stroke-opacity="0.4" stroke-width="1.5"/>
+  <rect x="11" y="14" width="42" height="36" rx="8" stroke="url(#cc-fg)" stroke-width="2.4" fill="#1b1008"/>
+  <circle cx="18" cy="21" r="1.8" fill="#fb923c"/>
+  <circle cx="24" cy="21" r="1.8" fill="#fdba74"/>
+  <line x1="11" y1="26" x2="53" y2="26" stroke="#fb923c" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M18 33L24 38L18 43" stroke="#fed7aa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="28" y="36" width="16" height="4" rx="2" fill="url(#cc-fg)"/>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <defs>
+    <linearGradient id="t-bg" x1="0" y1="0" x2="960" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#091526"/><stop offset="100%" stop-color="#050a14"/>
+    </linearGradient>
+    <radialGradient id="t-glow" cx="55%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.26"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" rx="18" fill="url(#t-bg)"/>
+  <rect width="960" height="540" rx="18" fill="url(#t-glow)"/>
+  <rect x="28" y="28" width="904" height="484" rx="14" fill="#0a1220" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.5"/>
+  <rect x="28" y="28" width="904" height="42" rx="14" fill="#0f1c30"/>
+  <circle cx="52" cy="49" r="5" fill="#f87171"/><circle cx="70" cy="49" r="5" fill="#fbbf24"/><circle cx="88" cy="49" r="5" fill="#4ade80"/>
+  <text x="116" y="54" fill="#f0f9ff" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700">T3 Code · Thread-First Agent Control Plane</text>
+  <rect x="770" y="38" width="142" height="22" rx="11" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-opacity="0.45"/>
+  <text x="841" y="53" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="11">BYOS · ZERO MARKUP</text>
+  <!-- Inbox sidebar -->
+  <rect x="44" y="86" width="248" height="410" rx="10" fill="#0d182b" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="62" y="112" fill="#7dd3fc" font-family="monospace" font-size="11">INBOX THREADS</text>
+  <rect x="58" y="126" width="220" height="66" rx="8" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.48"/>
+  <text x="72" y="150" fill="#f8fafc" font-family="Inter,sans-serif" font-size="13" font-weight="700">重构工具页主推卡片</text>
+  <text x="72" y="174" fill="#7dd3fc" font-family="monospace" font-size="11">Claude Code · 正在运行</text>
+  <rect x="58" y="204" width="220" height="66" rx="8" fill="#112038" stroke="#ffffff" stroke-opacity="0.07"/>
+  <text x="72" y="228" fill="#e2e8f0" font-family="Inter,sans-serif" font-size="13">补齐端到端测试用例</text>
+  <text x="72" y="252" fill="#a78bfa" font-family="monospace" font-size="11">Codex · 等待 PR 确认</text>
+  <rect x="58" y="282" width="220" height="66" rx="8" fill="#112038" stroke="#ffffff" stroke-opacity="0.07"/>
+  <text x="72" y="306" fill="#e2e8f0" font-family="Inter,sans-serif" font-size="13">移动端适配检查</text>
+  <text x="72" y="330" fill="#4ade80" font-family="monospace" font-size="11">Antigravity · 已完成</text>
+  <!-- Main thread panel -->
+  <rect x="308" y="86" width="608" height="410" rx="10" fill="#08101d" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="330" y="118" fill="#f8fafc" font-family="Inter,sans-serif" font-size="16" font-weight="700">收件箱式多线程控制面 · 桌面 / 网页 / 手机全端直连</text>
+  <rect x="330" y="140" width="564" height="96" rx="10" fill="#0f1d32" stroke="#38bdf8" stroke-opacity="0.26"/>
+  <text x="350" y="168" fill="#7dd3fc" font-family="monospace" font-size="12">PROVIDER: Local CLI (Claude Code / Codex / OpenCode / Antigravity)</text>
+  <text x="350" y="194" fill="#cbd5e1" font-family="Inter,sans-serif" font-size="13">直接使用你本机已登录的官方 CLI 订阅，不经过中转、不加收任何 Token 差价。</text>
+  <text x="350" y="218" fill="#94a3b8" font-family="monospace" font-size="11">MCP Gateway · Git Worktree per Thread · One-Click PR</text>
+  <rect x="330" y="256" width="272" height="110" rx="10" fill="#0d182b" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="350" y="284" fill="#38bdf8" font-family="monospace" font-size="12">INLINE DIFF</text>
+  <text x="350" y="310" fill="#86efac" font-family="monospace" font-size="12">+ unified multi-agent thread</text>
+  <text x="350" y="334" fill="#cbd5e1" font-family="monospace" font-size="12">✓ 0 conflicts · worktree clean</text>
+  <rect x="622" y="256" width="272" height="110" rx="10" fill="#0d182b" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="642" y="284" fill="#4ade80" font-family="monospace" font-size="12">REMOTE &amp; MOBILE</text>
+  <text x="642" y="310" fill="#e2e8f0" font-family="Inter,sans-serif" font-size="13">iOS / Android / Web 远程接管</text>
+  <text x="642" y="334" fill="#94a3b8" font-family="monospace" font-size="11">npx t3 · 秒级拉起本地服务</text>
+</svg>

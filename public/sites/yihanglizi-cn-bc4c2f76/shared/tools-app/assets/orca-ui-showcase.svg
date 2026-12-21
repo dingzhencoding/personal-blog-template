@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <defs>
+    <linearGradient id="o-bg" x1="0" y1="0" x2="960" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1024"/><stop offset="100%" stop-color="#060814"/>
+    </linearGradient>
+    <radialGradient id="o-glow" cx="50%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="#7c6cff" stop-opacity="0.28"/><stop offset="100%" stop-color="#7c6cff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" rx="18" fill="url(#o-bg)"/>
+  <rect width="960" height="540" rx="18" fill="url(#o-glow)"/>
+  <rect x="28" y="28" width="904" height="484" rx="14" fill="#0b0f22" stroke="#7c6cff" stroke-opacity="0.32" stroke-width="1.5"/>
+  <rect x="28" y="28" width="904" height="42" rx="14" fill="#121733"/>
+  <circle cx="52" cy="49" r="5" fill="#f87171"/><circle cx="70" cy="49" r="5" fill="#fbbf24"/><circle cx="88" cy="49" r="5" fill="#4ade80"/>
+  <text x="116" y="54" fill="#e2e8f0" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700">Orca · Multi-Worktree Agent Workspace</text>
+  <rect x="756" y="38" width="156" height="22" rx="11" fill="#7c6cff" fill-opacity="0.2" stroke="#a78bfa" stroke-opacity="0.45"/>
+  <text x="834" y="53" text-anchor="middle" fill="#c4b5fd" font-family="monospace" font-size="11">3 WORKTREES LIVE</text>
+  <!-- Left sidebar: worktrees -->
+  <rect x="44" y="86" width="214" height="410" rx="10" fill="#0f142b" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="60" y="112" fill="#94a3b8" font-family="monospace" font-size="11">WORKTREES</text>
+  <rect x="56" y="124" width="190" height="62" rx="8" fill="#7c6cff" fill-opacity="0.18" stroke="#a78bfa" stroke-opacity="0.5"/>
+  <text x="70" y="147" fill="#f8fafc" font-family="monospace" font-size="12" font-weight="700">feat/mobile-layout</text>
+  <text x="70" y="168" fill="#a78bfa" font-family="monospace" font-size="11">● Claude Code · running</text>
+  <rect x="56" y="198" width="190" height="62" rx="8" fill="#161d3a" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="70" y="221" fill="#e2e8f0" font-family="monospace" font-size="12">fix/api-stream</text>
+  <text x="70" y="242" fill="#38bdf8" font-family="monospace" font-size="11">● Codex CLI · diff ready</text>
+  <rect x="56" y="272" width="190" height="62" rx="8" fill="#161d3a" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="70" y="295" fill="#e2e8f0" font-family="monospace" font-size="12">exp/agent-eval</text>
+  <text x="70" y="316" fill="#4ade80" font-family="monospace" font-size="11">● Antigravity · merged</text>
+  <!-- Center: Agent chat & terminal -->
+  <rect x="272" y="86" width="388" height="410" rx="10" fill="#090d1e" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="290" y="114" fill="#a78bfa" font-family="monospace" font-size="12" font-weight="700">AGENT THREAD · ISOLATED GIT WORKTREE</text>
+  <rect x="290" y="130" width="352" height="72" rx="8" fill="#141b36"/>
+  <text x="306" y="155" fill="#e2e8f0" font-family="Inter,sans-serif" font-size="13">并发运行 Claude Code / Codex / Antigravity</text>
+  <text x="306" y="179" fill="#94a3b8" font-family="monospace" font-size="11">git worktree add ../wt-feat · 零文件冲突</text>
+  <rect x="290" y="218" width="352" height="122" rx="8" fill="#0d1328" stroke="#38bdf8" stroke-opacity="0.24"/>
+  <text x="306" y="244" fill="#38bdf8" font-family="monospace" font-size="12">$ orca browser screenshot --full</text>
+  <text x="306" y="268" fill="#4ade80" font-family="monospace" font-size="12">✓ Typecheck &amp; build passed (0 errors)</text>
+  <text x="306" y="292" fill="#cbd5e1" font-family="monospace" font-size="12">✓ Ready to review diff &amp; open PR</text>
+  <text x="306" y="318" fill="#a78bfa" font-family="monospace" font-size="11">Synced with Mobile Companion App</text>
+  <!-- Right: Diff / Preview -->
+  <rect x="674" y="86" width="242" height="410" rx="10" fill="#0f142b" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="690" y="114" fill="#94a3b8" font-family="monospace" font-size="11">VISUAL DIFF &amp; BROWSER</text>
+  <rect x="690" y="130" width="210" height="32" rx="6" fill="#4ade80" fill-opacity="0.14"/>
+  <text x="702" y="150" fill="#86efac" font-family="monospace" font-size="11">+ 128 lines  src/app/page.tsx</text>
+  <rect x="690" y="172" width="210" height="32" rx="6" fill="#f87171" fill-opacity="0.14"/>
+  <text x="702" y="192" fill="#fca5a5" font-family="monospace" font-size="11">-  24 lines  src/lib/nav.ts</text>
+  <rect x="690" y="222" width="210" height="130" rx="8" fill="#131936" stroke="#7c6cff" stroke-opacity="0.35"/>
+  <text x="795" y="282" text-anchor="middle" fill="#c4b5fd" font-family="Inter,sans-serif" font-size="13" font-weight="700">Embedded Preview</text>
+  <text x="795" y="306" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">localhost:3000 · Live</text>
+</svg>

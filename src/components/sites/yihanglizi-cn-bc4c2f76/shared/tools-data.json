@@ -1589,5 +1589,401 @@
         "desc": "开源方案，支持本地部署，数据可控。"
       }
     ]
+  },
+  {
+    "id": "cc-gui",
+    "featured": true,
+    "name": "CC GUI",
+    "company": "开源社区 · IDE & 桌面端",
+    "description": "广受欢迎的 Claude Code 可视化插件与 Tauri 桌面客户端，把终端里的 Claude Code、Codex、Gemini、DeepSeek 搬进直观图形界面，支持 @文件引用、Diff 对比与 MCP 管理。",
+    "icon": "icons/cc-gui.svg",
+    "showcase": "cc-gui-ui-showcase.svg",
+    "accent": "#f97316",
+    "accentSoft": "rgba(249, 115, 22, 0.16)",
+    "badges": [
+      "主推",
+      "多引擎 GUI"
+    ],
+    "downloadUrls": [
+      "github.com/zhukunpenglinyutong/vscode-cc-gui",
+      "github.com/zhukunpenglinyutong/jetbrains-cc-gui",
+      "github.com/zhukunpenglinyutong/desktop-cc-gui"
+    ],
+    "ctaUrl": "https://github.com/zhukunpenglinyutong/vscode-cc-gui",
+    "ctaText": "前往 GitHub 获取",
+    "platforms": [
+      {
+        "os": "Windows",
+        "label": "Windows"
+      },
+      {
+        "os": "macOS",
+        "label": "macOS"
+      },
+      {
+        "os": "Linux",
+        "label": "Linux"
+      }
+    ],
+    "quickStats": [
+      {
+        "value": "多引擎",
+        "label": "CC / Codex / Gemini"
+      },
+      {
+        "value": "全 IDE",
+        "label": "VS Code / JetBrains"
+      },
+      {
+        "value": "可视化",
+        "label": "Diff & MCP 管理"
+      }
+    ],
+    "runtime": [
+      {
+        "icon": "plugin",
+        "title": "IDE 插件",
+        "subtitle": "VS Code / JetBrains",
+        "desc": "直接嵌入主流 IDE 侧边栏，保留编辑器生态的同时提供完整可视化对话与 Diff 审阅。",
+        "level": "full"
+      },
+      {
+        "icon": "monitor",
+        "title": "GUI 桌面端",
+        "subtitle": "Tauri 轻量客户端",
+        "desc": "提供独立 desktop-cc-gui 桌面端，摆脱纯黑终端也能顺畅驾驭 CLI 编程助手。",
+        "level": "full"
+      },
+      {
+        "icon": "terminal",
+        "title": "CLI 引擎直连",
+        "subtitle": "驱动本地已登录 CLI",
+        "desc": "底层直接调用本地 Claude Code、Codex 等官方 CLI，无缝沿用原有订阅与配置。",
+        "level": "full"
+      }
+    ],
+    "features": [
+      {
+        "icon": "layers",
+        "title": "多引擎自由切换",
+        "desc": "同一套图形界面统一调度 Claude Code、Codex、Gemini 与 DeepSeek。"
+      },
+      {
+        "icon": "files",
+        "title": "@文件与图片上下文",
+        "desc": "直观引用项目文件、粘贴截图与检索历史会话，告别繁琐命令拼接。"
+      },
+      {
+        "icon": "file-check",
+        "title": "可视化 Diff 对比",
+        "desc": "逐块查看与采纳代码改动，大范围重构也能清晰把控每一行变更。"
+      },
+      {
+        "icon": "shield",
+        "title": "MCP 与权限细粒度控制",
+        "desc": "内置 MCP 服务器管理面板与命令审批开关，兼顾开发效率与本地安全。"
+      }
+    ]
+  },
+  {
+    "id": "muse-code",
+    "featured": true,
+    "name": "Meta Muse Code",
+    "company": "Meta",
+    "description": "Meta 官方推出的终端原生 AI 编程 Agent，基于 Muse Spark 模型与 1M 超长上下文，默认支持多子 Agent 并行、Git Worktree 隔离、Control Room 监控与双按 Esc 状态回溯。",
+    "icon": "icons/muse-code.svg",
+    "showcase": "muse-code-ui-showcase.svg",
+    "accent": "#3b82f6",
+    "accentSoft": "rgba(59, 130, 246, 0.16)",
+    "badges": [
+      "主推",
+      "1M 上下文"
+    ],
+    "downloadUrls": [
+      "dev.meta.ai"
+    ],
+    "ctaUrl": "https://dev.meta.ai/",
+    "ctaText": "前往 Meta Dev 获取",
+    "platforms": [
+      {
+        "os": "Windows",
+        "label": "Windows"
+      },
+      {
+        "os": "macOS",
+        "label": "macOS"
+      },
+      {
+        "os": "Linux",
+        "label": "Linux"
+      }
+    ],
+    "quickStats": [
+      {
+        "value": "1M",
+        "label": "超长上下文"
+      },
+      {
+        "value": "多 Agent",
+        "label": "原生并行协作"
+      },
+      {
+        "value": "可回溯",
+        "label": "双按 Esc 回滚"
+      }
+    ],
+    "runtime": [
+      {
+        "icon": "terminal",
+        "title": "CLI 交互终端",
+        "subtitle": "muse 原生 TUI",
+        "desc": "一行命令安装即用，内置斜杠命令、Control Room 进度监控与审批护栏。",
+        "level": "full"
+      },
+      {
+        "icon": "workflow",
+        "title": "无头 CI 模式",
+        "subtitle": "muse exec 流水线",
+        "desc": "同一二进制原生支持非交互式执行，可直接接入 CI/CD 做自动化审查与修复。",
+        "level": "full"
+      },
+      {
+        "icon": "monitor",
+        "title": "GUI 桌面端",
+        "subtitle": "终端 Control Room",
+        "desc": "主打轻量终端原生体验，通过内置 Control Room 视图集中监控多子 Agent 状态。",
+        "level": "partial"
+      }
+    ],
+    "features": [
+      {
+        "icon": "users",
+        "title": "原生多 Agent 协同",
+        "desc": "默认编排并行 Worker 与后台 Reviewer，在大仓库中高效拆分复杂任务。"
+      },
+      {
+        "icon": "git-branch",
+        "title": "Worktree 自动隔离",
+        "desc": "写操作子 Agent 运行在独立 Git Worktree 沙箱中，避免多任务相互覆盖。"
+      },
+      {
+        "icon": "refresh",
+        "title": "崩溃可恢复与 Rewind",
+        "desc": "本地持久化事件日志支持断点续跑，双按 Esc 可随时回退到任意历史状态。"
+      },
+      {
+        "icon": "brain",
+        "title": "1M Token 大仓库理解",
+        "desc": "依托 Muse Spark 超长上下文窗口，一次性吃透大型代码库与设计文档。"
+      }
+    ]
+  },
+  {
+    "id": "t3code",
+    "featured": true,
+    "name": "T3 Code",
+    "company": "Ping Labs · 开源控制面",
+    "description": "Ping Labs（Theo）开源的轻量级多 Agent 控制面板，以收件箱和线程流统一调度本机 Claude Code、Codex、Antigravity 等官方 CLI，零 Token 加价且支持手机远程操控。",
+    "icon": "icons/t3code.svg",
+    "showcase": "t3code-ui-showcase.svg",
+    "accent": "#38bdf8",
+    "accentSoft": "rgba(56, 189, 248, 0.16)",
+    "badges": [
+      "主推",
+      "MIT 开源"
+    ],
+    "downloadUrls": [
+      "t3.codes",
+      "github.com/pingdotgg/t3code"
+    ],
+    "ctaUrl": "https://t3.codes/",
+    "ctaText": "前往官网体验",
+    "platforms": [
+      {
+        "os": "Windows",
+        "label": "Windows"
+      },
+      {
+        "os": "macOS",
+        "label": "macOS"
+      },
+      {
+        "os": "Linux",
+        "label": "Linux"
+      },
+      {
+        "os": "Web",
+        "label": "Web"
+      },
+      {
+        "os": "iOS",
+        "label": "iOS"
+      },
+      {
+        "os": "Android",
+        "label": "Android"
+      }
+    ],
+    "quickStats": [
+      {
+        "value": "收件箱",
+        "label": "线程式任务流"
+      },
+      {
+        "value": "BYOS",
+        "label": "自带订阅零抽成"
+      },
+      {
+        "value": "全端",
+        "label": "桌面/网页/手机"
+      }
+    ],
+    "runtime": [
+      {
+        "icon": "monitor",
+        "title": "GUI 桌面与 Web 端",
+        "subtitle": "Windows / macOS / Linux / Web",
+        "desc": "极致轻量的控制面界面，npx t3 秒级启动，专注多线程切换与内联 Diff 审阅。",
+        "level": "full"
+      },
+      {
+        "icon": "globe",
+        "title": "移动端远程协同",
+        "subtitle": "iOS / Android 伴侣端",
+        "desc": "随时随地通过手机连回主力开发机，查看进度、回复审批并远程下发新任务。",
+        "level": "full"
+      },
+      {
+        "icon": "terminal",
+        "title": "本地 CLI 调度",
+        "subtitle": "直连官方 CLI 订阅",
+        "desc": "不捆绑厂商与模型，直接驱动本机已认证的 Claude Code、Codex、OpenCode 与 Antigravity。",
+        "level": "full"
+      }
+    ],
+    "features": [
+      {
+        "icon": "layout-dashboard",
+        "title": "收件箱式线程管理",
+        "desc": "像处理邮件一样置顶、归档或切换多个 Agent 线程，多线并行不丢上下文。"
+      },
+      {
+        "icon": "git-branch",
+        "title": "Worktree 隔离与一键 PR",
+        "desc": "每个线程自动隔离分支与工作树，审阅完内联 Diff 后一键推送并创建 PR。"
+      },
+      {
+        "icon": "workflow",
+        "title": "跨 Agent 灵活切换",
+        "desc": "同一窗口内按任务特点随时指派 Claude、Codex 或 Antigravity 协同推进。"
+      },
+      {
+        "icon": "gear",
+        "title": "MCP 网关自动同步",
+        "desc": "内置 MCP 网关统一发现并同步工具配置，不必给每个 Agent 重复折腾环境。"
+      }
+    ]
+  },
+  {
+    "id": "orca",
+    "featured": true,
+    "name": "Orca",
+    "company": "Stably AI · 开源 ADE",
+    "description": "以 Git Worktree 原生隔离为核心的开源多智能体开发环境，一站式并发驱动本机 Claude Code、Codex、Antigravity 等 CLI 工具，内置终端、Diff 审阅、嵌入式浏览器与手机伴侣端。",
+    "icon": "icons/orca.svg",
+    "showcase": "orca-ui-showcase.svg",
+    "accent": "#7c6cff",
+    "accentSoft": "rgba(124, 108, 255, 0.16)",
+    "badges": [
+      "主推",
+      "MIT 开源"
+    ],
+    "downloadUrls": [
+      "orca.dev",
+      "github.com/stablyai/orca"
+    ],
+    "ctaUrl": "https://orca.dev/",
+    "ctaText": "前往官网下载",
+    "platforms": [
+      {
+        "os": "Windows",
+        "label": "Windows"
+      },
+      {
+        "os": "macOS",
+        "label": "macOS"
+      },
+      {
+        "os": "Linux",
+        "label": "Linux"
+      },
+      {
+        "os": "iOS",
+        "label": "iOS"
+      },
+      {
+        "os": "Android",
+        "label": "Android"
+      }
+    ],
+    "quickStats": [
+      {
+        "value": "Worktree",
+        "label": "原生目录隔离"
+      },
+      {
+        "value": "多 Agent",
+        "label": "同仓并发编排"
+      },
+      {
+        "value": "全功能",
+        "label": "终端/Diff/浏览器"
+      }
+    ],
+    "runtime": [
+      {
+        "icon": "monitor",
+        "title": "GUI 桌面工作台",
+        "subtitle": "Windows / macOS / Linux",
+        "desc": "全功能桌面指挥中心，集成多 Worktree 管理、分屏终端、文件树、Diff 与内置浏览器。",
+        "level": "full"
+      },
+      {
+        "icon": "terminal",
+        "title": "orca CLI 命令行",
+        "subtitle": "自动化与编排脚本",
+        "desc": "提供完备的 orca CLI，支持派发子 Worker、读写终端与驱动内置浏览器做端到端验收。",
+        "level": "full"
+      },
+      {
+        "icon": "globe",
+        "title": "手机与远程主机",
+        "subtitle": "iOS / Android & SSH",
+        "desc": "支持手机伴侣端与远程服务器配对，离开电脑也能随时审批和推进多 Agent 任务。",
+        "level": "full"
+      }
+    ],
+    "features": [
+      {
+        "icon": "git-branch",
+        "title": "Worktree 级并行开发",
+        "desc": "每个任务自动独占独立目录与分支，同时跑多个 Agent 修改同仓库也不会互相覆盖。"
+      },
+      {
+        "icon": "users",
+        "title": "多 Agent 统一调度",
+        "desc": "自带订阅零加价，统一驱动本机 Claude Code、Codex、Antigravity、Gemini 等 CLI。"
+      },
+      {
+        "icon": "file-check",
+        "title": "内置浏览器与 Diff 审阅",
+        "desc": "改完代码直接在工作台内查看变更、实时预览页面并截图验证，一站完成交付。"
+      },
+      {
+        "icon": "bot",
+        "title": "自动化与消息触达",
+        "desc": "支持任务卡住即时提醒、跨会话协同与定时自动化，让个人开发者拥有一支 Agent 团队。"
+      }
+    ]
   }
 ]

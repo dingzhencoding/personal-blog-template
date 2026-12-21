@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <defs>
+    <linearGradient id="c-bg" x1="0" y1="0" x2="960" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1f1108"/><stop offset="100%" stop-color="#0b0705"/>
+    </linearGradient>
+    <radialGradient id="c-glow" cx="50%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.28"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" rx="18" fill="url(#c-bg)"/>
+  <rect width="960" height="540" rx="18" fill="url(#c-glow)"/>
+  <rect x="28" y="28" width="904" height="484" rx="14" fill="#130c07" stroke="#f97316" stroke-opacity="0.36" stroke-width="1.5"/>
+  <rect x="28" y="28" width="904" height="42" rx="14" fill="#20130a"/>
+  <circle cx="52" cy="49" r="5" fill="#f87171"/><circle cx="70" cy="49" r="5" fill="#fbbf24"/><circle cx="88" cy="49" r="5" fill="#4ade80"/>
+  <text x="116" y="54" fill="#fff7ed" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700">CC GUI · Visual Studio / JetBrains / Tauri Desktop Client</text>
+  <rect x="742" y="38" width="170" height="22" rx="11" fill="#f97316" fill-opacity="0.2" stroke="#fb923c" stroke-opacity="0.5"/>
+  <text x="827" y="53" text-anchor="middle" fill="#fdba74" font-family="monospace" font-size="11">CLAUDE · CODEX · GEMINI</text>
+  <!-- Left chat panel -->
+  <rect x="44" y="86" width="442" height="410" rx="10" fill="#18100a" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="64" y="114" fill="#fb923c" font-family="monospace" font-size="12" font-weight="700">VISUAL SESSION · @FILE &amp; IMAGE CONTEXT</text>
+  <rect x="64" y="132" width="402" height="72" rx="8" fill="#24160d" stroke="#fb923c" stroke-opacity="0.35"/>
+  <text x="80" y="158" fill="#fed7aa" font-family="monospace" font-size="12">@src/components/tools.ts  @globals.css</text>
+  <text x="80" y="184" fill="#fff7ed" font-family="Inter,sans-serif" font-size="13">把四款主推工具前置分组展示，并保持流畅动效</text>
+  <rect x="64" y="220" width="402" height="156" rx="8" fill="#120b06" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="80" y="246" fill="#4ade80" font-family="monospace" font-size="12">✓ Engine: Claude Code (Sonnet / Opus)</text>
+  <text x="80" y="272" fill="#fdba74" font-family="monospace" font-size="12">✓ MCP Servers: 4 connected</text>
+  <text x="80" y="298" fill="#e2e8f0" font-family="monospace" font-size="12">✓ Permission Gate: Auto-approve safe reads</text>
+  <text x="80" y="330" fill="#cbd5e1" font-family="Inter,sans-serif" font-size="13">告别纯黑终端，直观检索历史会话、审批工具调用。</text>
+  <!-- Right Diff & Plugins -->
+  <rect x="502" y="86" width="414" height="410" rx="10" fill="#18100a" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="522" y="114" fill="#fdba74" font-family="monospace" font-size="12" font-weight="700">SIDE-BY-SIDE DIFF &amp; MCP MANAGER</text>
+  <rect x="522" y="132" width="374" height="162" rx="8" fill="#0f0906" stroke="#f97316" stroke-opacity="0.25"/>
+  <text x="540" y="160" fill="#86efac" font-family="monospace" font-size="12">+ featuredTools: ["orca", "t3code", "muse", "cc-gui"]</text>
+  <text x="540" y="186" fill="#86efac" font-family="monospace" font-size="12">+ domesticTools: 17 curated Chinese AI tools</text>
+  <text x="540" y="214" fill="#fca5a5" font-family="monospace" font-size="12">- legacy flat list without grouping</text>
+  <text x="540" y="254" fill="#94a3b8" font-family="monospace" font-size="11">Accept All  |  Revert Hunk  |  Compare</text>
+  <rect x="522" y="314" width="180" height="72" rx="8" fill="#23150c" stroke="#fb923c" stroke-opacity="0.3"/>
+  <text x="612" y="346" text-anchor="middle" fill="#fff7ed" font-family="Inter,sans-serif" font-size="13" font-weight="700">VS Code / JetBrains</text>
+  <text x="612" y="368" text-anchor="middle" fill="#fdba74" font-family="monospace" font-size="11">原生 IDE 插件</text>
+  <rect x="716" y="314" width="180" height="72" rx="8" fill="#23150c" stroke="#fb923c" stroke-opacity="0.3"/>
+  <text x="806" y="346" text-anchor="middle" fill="#fff7ed" font-family="Inter,sans-serif" font-size="13" font-weight="700">Tauri Desktop</text>
+  <text x="806" y="368" text-anchor="middle" fill="#fdba74" font-family="monospace" font-size="11">轻量跨平台客户端</text>
+</svg>

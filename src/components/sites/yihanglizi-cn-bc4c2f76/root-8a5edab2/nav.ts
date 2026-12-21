@@ -701,7 +701,7 @@ export function enhanceNav(root: HTMLElement, starMarkup: string) {
     if (label) label.textContent = labels[musicState];
   };
   const backgroundMusic = createBackgroundMusic({
-    src: "/media/background-music-v2.m4a",
+    src: "/media/background-music-v3.m4a",
     enabled: music,
     volume: soundVolume / 100,
     resumeAt: Number(window.sessionStorage.getItem("clone-background-music-time") || "0"),

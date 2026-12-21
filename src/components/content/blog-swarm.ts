@@ -187,6 +187,7 @@ function collectBlogTargets(root: HTMLElement): {
       push(toolsRoot.querySelector<HTMLElement>(".hero-sub"), "text", "initial");
       push(toolsRoot.querySelector<HTMLElement>(".tools-marquee"), "hero", "initial");
       push(toolsRoot.querySelector<HTMLElement>(".tm-cta-wrap"), "frame", "initial");
+      toolsRoot.querySelectorAll<HTMLElement>(".tools-group-head h2").forEach((el) => push(el, "text"));
       toolsRoot.querySelectorAll<HTMLElement>(".grid > .card").forEach((card) => push(card, "frame"));
     }
   }
@@ -194,15 +195,14 @@ function collectBlogTargets(root: HTMLElement): {
   // 6) About (/about/)
   const aboutRoot = findScope(".about-page");
   if (isElementVisible(aboutRoot)) {
-    push(aboutRoot.querySelector<HTMLElement>(".hero-status"), "frame", "initial");
-    push(aboutRoot.querySelector<HTMLElement>(".hero-prompt"), "text", "initial");
-    push(aboutRoot.querySelector<HTMLElement>(".hero-name"), "text", "initial");
-    push(aboutRoot.querySelector<HTMLElement>(".hero-role"), "text", "initial");
-    push(aboutRoot.querySelector<HTMLElement>(".hero-actions"), "frame", "initial");
-    push(aboutRoot.querySelector<HTMLElement>(".hero-avatar-frame"), "frame", "initial");
-    push(aboutRoot.querySelector<HTMLElement>(".hero-avatar-meta"), "frame", "initial");
-    aboutRoot.querySelectorAll<HTMLElement>(".section-head .section-title").forEach((el) => push(el, "text"));
-    aboutRoot.querySelectorAll<HTMLElement>(".skill-card, .project-card, .contact-card").forEach((card) => push(card, "frame"));
+    push(aboutRoot.querySelector<HTMLElement>(".ab-eyebrow"), "text", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".ab-title"), "text", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".ab-lead"), "text", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".ab-story"), "frame", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".ab-actions"), "frame", "initial");
+    push(aboutRoot.querySelector<HTMLElement>(".ab-card-me"), "frame", "initial");
+    aboutRoot.querySelectorAll<HTMLElement>(".ab-sec-head h2, .ab-letter-head h2").forEach((el) => push(el, "text"));
+    aboutRoot.querySelectorAll<HTMLElement>(".ab-box, .ab-letter").forEach((card) => push(card, "frame"));
   }
 
   // 7) Tech Archive (/moments/tech/)

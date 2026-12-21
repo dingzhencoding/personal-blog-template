@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <defs>
+    <linearGradient id="m-bg" x1="0" y1="0" x2="960" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1530"/><stop offset="100%" stop-color="#050914"/>
+    </linearGradient>
+    <radialGradient id="m-glow" cx="50%" cy="22%" r="58%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.3"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" rx="18" fill="url(#m-bg)"/>
+  <rect width="960" height="540" rx="18" fill="url(#m-glow)"/>
+  <rect x="34" y="32" width="892" height="476" rx="14" fill="#070d1d" stroke="#3b82f6" stroke-opacity="0.38" stroke-width="1.5"/>
+  <rect x="34" y="32" width="892" height="42" rx="14" fill="#0f1b38"/>
+  <circle cx="58" cy="53" r="5" fill="#f87171"/><circle cx="76" cy="53" r="5" fill="#fbbf24"/><circle cx="94" cy="53" r="5" fill="#4ade80"/>
+  <text x="122" y="58" fill="#eff6ff" font-family="monospace" font-size="14" font-weight="700">muse — Meta Muse Code · Control Room (Muse Spark 1M)</text>
+  <text x="64" y="114" fill="#60a5fa" font-family="monospace" font-size="14" font-weight="700">$ muse /workflows "Refactor payment gateway &amp; verify tests"</text>
+  <rect x="64" y="136" width="832" height="122" rx="10" fill="#0d1730" stroke="#3b82f6" stroke-opacity="0.3"/>
+  <text x="86" y="166" fill="#93c5fd" font-family="monospace" font-size="12">CONTROL ROOM · MULTI-AGENT ORCHESTRATION</text>
+  <text x="86" y="196" fill="#4ade80" font-family="monospace" font-size="13">[worker-1 · worktree/api]      Implementing idempotency middleware     ✓ 100%</text>
+  <text x="86" y="222" fill="#38bdf8" font-family="monospace" font-size="13">[worker-2 · worktree/tests]    Running integration suite (42/42 pass)  ✓ 100%</text>
+  <text x="86" y="246" fill="#cbd5e1" font-family="monospace" font-size="13">[reviewer · read-only]         Zero regressions · Security check OK    ✓ READY</text>
+  <rect x="64" y="280" width="404" height="196" rx="10" fill="#0b1328" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="86" y="310" fill="#60a5fa" font-family="monospace" font-size="12">CRASH-SAFE EVENT LOG &amp; REWIND</text>
+  <text x="86" y="340" fill="#e2e8f0" font-family="Inter,sans-serif" font-size="14">双按 Esc 一键回溯任意会话状态</text>
+  <text x="86" y="368" fill="#94a3b8" font-family="Inter,sans-serif" font-size="13">本地持久化事件日志，中断重启也能无缝断点续跑。</text>
+  <text x="86" y="408" fill="#93c5fd" font-family="monospace" font-size="12">1,000,000 Tokens Context Window</text>
+  <text x="86" y="436" fill="#64748b" font-family="monospace" font-size="12">curl -fsSL https://dev.meta.ai/install.sh | bash</text>
+  <rect x="492" y="280" width="404" height="196" rx="10" fill="#0b1328" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text x="514" y="310" fill="#38bdf8" font-family="monospace" font-size="12">INTERACTIVE TUI + CI HEADLESS</text>
+  <text x="514" y="340" fill="#e2e8f0" font-family="Inter,sans-serif" font-size="14">同一二进制同时支持终端交互与 CI 流水线</text>
+  <text x="514" y="368" fill="#94a3b8" font-family="monospace" font-size="12">$ muse exec "audit PR diff &amp; fix lint"</text>
+  <text x="514" y="402" fill="#4ade80" font-family="monospace" font-size="12">● Unix Socket Inter-Session Messaging</text>
+  <text x="514" y="430" fill="#cbd5e1" font-family="monospace" font-size="12">● Windows / macOS / Linux Native</text>
+</svg>

@@ -9,6 +9,7 @@ type IconName = Tool["features"][number]["icon"] | Tool["runtime"][number]["icon
 const scope = "data-v-2a393b97";
 const assetRoot = "/sites/yihanglizi-cn-bc4c2f76/shared/tools-app/assets/";
 const tools = [...sourceTools].reverse();
+const isFeatured = (tool: Tool): boolean => "featured" in tool && Boolean(tool.featured);
 
 const icons: Partial<Record<IconName, string>> = {
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -58,7 +59,9 @@ function logo(tool: Tool, large = false): string {
 
 function marqueePill(tool: Tool, index: number, duplicate = false): string {
   const aria = duplicate ? ` aria-hidden="true" tabindex="-1"` : "";
-  return `<button type="button" class="tm-pill" data-tool-index="${index}" style="--accent:${tool.accent};--accent-soft:${tool.accentSoft};"${aria} ${scope}><span class="tm-pill-icon" ${scope}><img src="${assetRoot}${esc(tool.icon)}" alt="${duplicate ? "" : esc(tool.name)}" width="28" height="28" loading="lazy" ${scope}></span><span class="tm-pill-name" ${scope}>${esc(tool.name)}</span></button>`;
+  const featuredCls = isFeatured(tool) ? " is-featured" : "";
+  const star = isFeatured(tool) ? `<span class="tm-pill-star" aria-hidden="true">✦</span>` : "";
+  return `<button type="button" class="tm-pill${featuredCls}" data-tool-index="${index}" style="--accent:${tool.accent};--accent-soft:${tool.accentSoft};"${aria} ${scope}><span class="tm-pill-icon" ${scope}><img src="${assetRoot}${esc(tool.icon)}" alt="${duplicate ? "" : esc(tool.name)}" width="28" height="28" loading="lazy" ${scope}></span><span class="tm-pill-name" ${scope}>${star}${esc(tool.name)}</span></button>`;
 }
 
 function renderMarquee(): string {
@@ -69,28 +72,53 @@ function renderMarquee(): string {
     + rowA.map(({ tool, index }) => marqueePill(tool, index, true)).join("");
   const trackB = rowB.map(({ tool, index }) => marqueePill(tool, index, false)).join("")
     + rowB.map(({ tool, index }) => marqueePill(tool, index, true)).join("");
-  return `<div class="tools-marquee" aria-label="国产 AI 编程工具精选展示" ${scope}>
+  return `<div class="tools-marquee" aria-label="AI 编程工具精选展示" ${scope}>
     <div class="tm-row" ${scope}><div class="tm-track tm-track--fwd" ${scope}>${trackA}</div></div>
     <div class="tm-row" ${scope}><div class="tm-track tm-track--rev" ${scope}>${trackB}</div></div>
   </div>`;
 }
 
+function renderToolCard(tool: Tool, index: number): string {
+  const featuredCls = isFeatured(tool) ? " is-featured" : "";
+  return `<article class="card${featuredCls}" data-reveal tabindex="0" role="button" data-tool-index="${index}" style="--accent:${tool.accent};--accent-soft:${tool.accentSoft};" ${scope}>
+    <div class="card-glow" ${scope}></div><div class="card-head" ${scope}>${logo(tool)}<div class="card-titles" ${scope}><h3 ${scope}>${esc(tool.name)}</h3><p ${scope}>${esc(tool.company)}</p></div></div>
+    <p class="card-desc" ${scope}>${esc(tool.description)}</p><div class="card-foot" ${scope}>${tool.badges.map(badge => `<span class="tag${badge === "主推" ? " is-pick" : ""}" ${scope}>${esc(badge)}</span>`).join("")}<span class="more" ${scope}>查看详情 →</span></div>
+  </article>`;
+}
+
 function renderList(): string {
+  const featuredItems = tools.map((tool, index) => ({ tool, index })).filter(({ tool }) => isFeatured(tool));
+  const domesticItems = tools.map((tool, index) => ({ tool, index })).filter(({ tool }) => !isFeatured(tool));
+
   return `<section ${scope}>
     <header class="hero tools-showcase" data-enter-hero ${scope}>
       <div class="page-aurora" aria-hidden="true" ${scope}><i ${scope}></i><i ${scope}></i><i ${scope}></i></div>
-      <div class="hero-badge" data-reveal ${scope}>国产 AI 编程工具 · ${tools.length} 款精选</div>
-      <h1 class="hero-title" data-reveal ${scope}>国产 AI 编程 Agent 薅羊毛指南</h1>
-      <p class="hero-sub" data-reveal ${scope}>一站式盘点当下最热门的国产 AI 编程助手，逐个对比能力边界、运行形态与下载方式，帮你找到最顺手的那一个。</p>
+      <div class="hero-badge" data-reveal ${scope}>AI 编程工具箱 · ${featuredItems.length} 款主推 + ${domesticItems.length} 款国产</div>
+      <h1 class="hero-title" data-reveal ${scope}>AI 编程 Agent 工具指南</h1>
+      <p class="hero-sub" data-reveal ${scope}>前排主推日常高频使用的多 Agent 工作台与前沿客户端（Orca、T3 Code、Meta Muse Code、CC GUI），下方附 ${domesticItems.length} 款国产 AI 编程助手横向对比。</p>
       ${renderMarquee()}
       <div class="tm-cta-wrap" data-reveal ${scope}>
         <button type="button" class="tm-explore-btn" data-tools-scroll-grid ${scope}>浏览全部 ${tools.length} 款工具 <span aria-hidden="true">→</span></button>
       </div>
     </header>
-    <div class="grid" id="tools-grid" ${scope}>${tools.map((tool, index) => `<article class="card" data-reveal tabindex="0" role="button" data-tool-index="${index}" style="--accent:${tool.accent};--accent-soft:${tool.accentSoft};" ${scope}>
-      <div class="card-glow" ${scope}></div><div class="card-head" ${scope}>${logo(tool)}<div class="card-titles" ${scope}><h3 ${scope}>${esc(tool.name)}</h3><p ${scope}>${esc(tool.company)}</p></div></div>
-      <p class="card-desc" ${scope}>${esc(tool.description)}</p><div class="card-foot" ${scope}>${tool.badges.map(badge => `<span class="tag" ${scope}>${esc(badge)}</span>`).join("")}<span class="more" ${scope}>查看详情 →</span></div>
-    </article>`).join("")}</div>
+    <div id="tools-grid" class="tools-sections" ${scope}>
+      <div class="tools-group tools-group--featured" ${scope}>
+        <header class="tools-group-head" ${scope}>
+          <span class="tools-group-badge" ${scope}>✦ 主推</span>
+          <h2 ${scope}>多 Agent 工作台与前沿客户端</h2>
+          <span class="tools-group-count" ${scope}>${featuredItems.length} 款主力推荐</span>
+        </header>
+        <div class="grid grid--featured" ${scope}>${featuredItems.map(({ tool, index }) => renderToolCard(tool, index)).join("")}</div>
+      </div>
+      <div class="tools-group tools-group--domestic" ${scope}>
+        <header class="tools-group-head" ${scope}>
+          <span class="tools-group-badge is-sub" ${scope}>国产精选</span>
+          <h2 ${scope}>国产 AI 编程助手横评</h2>
+          <span class="tools-group-count" ${scope}>${domesticItems.length} 款收录对比</span>
+        </header>
+        <div class="grid" ${scope}>${domesticItems.map(({ tool, index }) => renderToolCard(tool, index)).join("")}</div>
+      </div>
+    </div>
   </section>`;
 }
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="orca-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171b36"/>
+      <stop offset="100%" stop-color="#090c1c"/>
+    </linearGradient>
+    <linearGradient id="orca-fin" x1="16" y1="14" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4b5fd"/>
+      <stop offset="55%" stop-color="#7c6cff"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#orca-bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M14 40C16 25 26 15 39 14C34 21 34 27 38 31C43 35 49 34 52 32C50 43 41 50 29 50C21 50 16 46 14 40Z" fill="url(#orca-fin)"/>
+  <ellipse cx="29" cy="37" rx="6" ry="3.2" transform="rotate(-18 29 37)" fill="#f8fafc"/>
+  <circle cx="41" cy="24" r="2.2" fill="#e0f2fe"/>
+</svg>
